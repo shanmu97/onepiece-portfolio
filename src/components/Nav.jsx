@@ -14,10 +14,39 @@ export default function Nav() {
     return () => anchors.forEach((a) => a.removeEventListener('click', handler))
   }, [])
 
+  const [isPressing, setIsPressing] = useState(false)
+  const pressTimerRef = useRef(null)
+
+  const startPress = (e) => {
+    // Prevent accidental drags or scrolls from starting the timer
+    if (e.pointerType === 'touch' && Math.abs(e.movementX) > 5) return
+    setIsPressing(true)
+    pressTimerRef.current = setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('trigger-gear5'))
+      setIsPressing(false)
+    }, 2000) // 2 seconds is better for mobile
+  }
+
+  const endPress = () => {
+    setIsPressing(false)
+    if (pressTimerRef.current) {
+      clearTimeout(pressTimerRef.current)
+      pressTimerRef.current = null
+    }
+  }
+
   return (
     <nav className="nav">
       <div className="wrap nav__inner">
-        <a href="#home" className="brand">
+        <a
+          href="#home"
+          className={`brand ${isPressing ? 'brand--pressing' : ''}`}
+          onPointerDown={startPress}
+          onPointerUp={endPress}
+          onPointerLeave={endPress}
+          onPointerCancel={endPress}
+          onContextMenu={(e) => isPressing && e.preventDefault()}
+        >
           <span className="jolly"><i data-lucide="skull"></i></span>
           SHANMUKHA
         </a>

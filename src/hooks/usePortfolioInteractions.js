@@ -10,7 +10,7 @@ import { useEffect } from 'react'
  *
  * All listeners use passive scroll/resize and clean up on unmount.
  */
-export function usePortfolioInteractions() {
+export function usePortfolioInteractions(deps = []) {
   useEffect(() => {
     // ---- Lucide icons (CDN-loaded global) ----
     if (typeof window !== 'undefined' && window.lucide) {
@@ -148,5 +148,6 @@ export function usePortfolioInteractions() {
         posterWrap.removeEventListener('mouseleave', onPosterLeave)
       }
     }
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
 }

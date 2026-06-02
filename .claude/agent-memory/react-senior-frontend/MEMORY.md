@@ -1,0 +1,1 @@
+- [Gear 5 mesh warp design](project_gear5_warp.md) — Warp writes per-section CSS vars composed into existing transform, not a wrapping translate.

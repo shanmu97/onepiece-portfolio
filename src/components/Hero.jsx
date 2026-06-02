@@ -1,4 +1,4 @@
-export default function Hero() {
+export default function Hero({ onViewResume }) {
   return (
     <header className="hero" id="home">
       <img className="hero__luffy" src="/assets/luffy.png" alt="" />
@@ -15,7 +15,7 @@ export default function Hero() {
           </p>
           <div className="hero__cta">
             <a href="#voyage" className="btn btn--primary"><i data-lucide="map"></i> View Voyage</a>
-            <a href="/assets/Shanmukha_Reddy_Resume.pdf" download className="btn btn--ghost"><i data-lucide="scroll-text"></i> Bounty Scroll</a>
+            <button type="button" onClick={onViewResume} className="btn btn--ghost"><i data-lucide="scroll-text"></i> Bounty Scroll</button>
           </div>
           <div className="hero__stats">
             <div>
@@ -83,7 +83,12 @@ export default function Hero() {
 
             <div className="poster-name-row">
               <svg className="poster-vine tall left" viewBox="0 0 90 300"><use href="#vine" /></svg>
-              <div className="poster-name">
+              <div
+                className="poster-name"
+                onClick={(e) => {
+                  if (e.detail === 3) window.dispatchEvent(new CustomEvent('trigger-bellies'))
+                }}
+              >
                 <span>S</span><span>H</span><span>A</span><span>N</span><span>M</span><span>U</span><span>K</span><span>H</span><span>A</span>
                 <span className="gap"></span>
                 <span>R</span><span>E</span><span>D</span><span>D</span><span>Y</span>
@@ -91,7 +96,12 @@ export default function Hero() {
               <svg className="poster-vine tall right" viewBox="0 0 90 300"><use href="#vine" /></svg>
             </div>
 
-            <div className="poster-bounty">
+            <div
+              className="poster-bounty"
+              onClick={() => window.dispatchEvent(new CustomEvent('trigger-bellies'))}
+              style={{ cursor: 'pointer' }}
+              title="Click for a surprise!"
+            >
               <span className="poster-berry" aria-hidden="true">&#8377;</span>
               <span>888,200,000-</span>
             </div>
