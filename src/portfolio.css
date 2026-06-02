@@ -1331,18 +1331,12 @@ html.gear5 .footer            { animation-delay: -1.6s; animation-duration: 2.8s
 html.gear5 .scroll            { animation-delay: -0.8s; animation-duration: 2.7s; }
 html.gear5 .nav__inner        { animation-delay: -1.1s; animation-duration: 3.0s; }
 
-/* Hero Luffy bounces with extra elasticity */
-@keyframes g5-luffy {
-  0%, 100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
-  25%      { transform: translateY(-12px) scale(1.06, 0.94) rotate(-1.4deg); }
-  50%      { transform: translateY(4px) scale(0.95, 1.07) rotate(1deg); }
-  75%      { transform: translateY(-7px) scale(1.035, 0.97) rotate(-0.7deg); }
-}
+/* Hero Luffy is hidden during Gear 5 — the section he lives inside is
+   being mesh-warped, which would drag him around and distort his look.
+   Hiding him keeps his position/design stable (i.e. unchanged) while
+   the rest of the page rubbers. */
 html.gear5 .hero__luffy {
-  animation: g5-luffy 1.5s ease-in-out infinite;
-  transform-origin: bottom center;
-  filter: drop-shadow(0 20px 26px rgba(255, 120, 150, 0.45));
-  will-change: transform;
+  display: none !important;
 }
 
 /* Bouncy squish on buttons + cards when hovered */
@@ -1376,7 +1370,7 @@ html.gear5 img:hover {
 /* Mesh-warp wrapper — cursor + selection state are managed by <Gear5Warp />. */
 html.gear5 .g5-pullable { 
   cursor: grab; 
-  touch-action: none; /* Prevents mobile scroll from fighting the mesh drag */
+  touch-action: manipulation; /* Allows scrolling and zooming while keeping the rubbery feel */
 }
 html.gear5 .g5-pullable :is(a, button, input, textarea, select, [contenteditable="true"]) {
   cursor: auto;
