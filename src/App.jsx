@@ -5,13 +5,13 @@ import Hero from './components/Hero'
 import About from './components/About'
 import Voyage from './components/Voyage'
 import Arsenal from './components/Arsenal'
-import Origins from './components/Origins'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 import Compass from './components/Compass'
 import EasterEggs from './components/EasterEggs'
 import Gear5Warp from './components/Gear5Warp'
 import Gear5Sheet from './components/Gear5Sheet'
+import Gear5Storm from './components/Gear5Storm'
 import ResumeModal from './components/ResumeModal'
 import './App.css'
 
@@ -30,7 +30,6 @@ function App() {
         <About />
         <Voyage />
         <Arsenal />
-        <Origins />
         <Contact onViewResume={openResume} />
         <Footer />
       </div>
@@ -38,6 +37,7 @@ function App() {
       <EasterEggs />
       <Gear5Warp />
       <Gear5Sheet />
+      <Gear5Storm />
       <ResumeModal open={resumeOpen} onClose={closeResume} />
     </>
   )

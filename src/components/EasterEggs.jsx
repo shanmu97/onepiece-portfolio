@@ -8,7 +8,7 @@ export default function EasterEggs() {
   const [bellies, setBellies] = useState(null)
   const [gear5, setGear5] = useState(false)
 
-  // ---- ONEPIECE: belly rain ----
+  // ---- ONEPIECE: belly rain & GEAR5: rubber-mesh easter eggs ----
   useEffect(() => {
     let wordBuf = ''
     let gearBuf = ''
