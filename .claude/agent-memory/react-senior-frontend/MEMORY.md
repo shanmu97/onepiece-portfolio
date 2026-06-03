@@ -1,1 +1,2 @@
 - [Gear 5 mesh warp design](project_gear5_warp.md) — Warp writes per-section CSS vars composed into existing transform, not a wrapping translate.
+- [Voyage log-book page-flip](project_voyage_logbook_flip.md) — Static spread + transient overlay (no key remount); spine sits above the rotating page.

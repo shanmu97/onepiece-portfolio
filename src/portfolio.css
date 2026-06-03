@@ -1053,7 +1053,7 @@ a { color: inherit; text-decoration: none; }
 .sea-scene {
   position: relative;
   width: 100%;
-  aspect-ratio: 5 / 6;
+  aspect-ratio: 10 / 9;
   overflow: visible;
 }
 .sea-scene__head {
@@ -1122,17 +1122,15 @@ a { color: inherit; text-decoration: none; }
   50%      { opacity: 0.95; transform: translateY(-2px); }
 }
 
-/* Ship sailing along the route — translated/rotated inline from JS each
-   scroll frame. CSS transition smooths the discrete updates into a glide. */
+/* Ship sailing along the route — translated/rotated inline from JS every
+   RAF frame. No CSS transition: the JS animation runs at 60fps already, and
+   a transition would interpolate between each per-frame target and visibly
+   lag the ship behind its actual position. */
 .ship {
   pointer-events: none;
   filter: drop-shadow(0 3px 4px rgba(4, 16, 26, 0.55));
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   transform-box: fill-box;
   transform-origin: center;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ship { transition: none; }
 }
 
 /* Islands */
@@ -1169,151 +1167,585 @@ a { color: inherit; text-decoration: none; }
   100% { transform: scale(1.55); opacity: 0; }
 }
 
-/* Log entry cards — floating telemetry next to each island */
-.log-deck {
+/* Captain's log book — an open two-page parchment journal pinned to the
+   bottom-right of the sea-scene. Replaces the per-island floating cards: as
+   the ship reaches each checkpoint, the active entry is swapped in with a
+   page-flip. Left page = identity (no, date, role, org); right page = bullets
+   and skill chips. */
+.log-book {
+  position: absolute;
+  right: 100px;
+  bottom: 22%;
+  z-index: 6;
+  /* Closed book = single-page width. When opening, this grows to 600px and
+     the spread expands leftward (right edge stays pinned). The width
+     transition is synced with the cover flip — same duration & easing as
+     bookCoverOpen, so the new left half appears in the same time the cover
+     takes to swing away. */
+  width: 300px;
+  height: 320px;
+  overflow: hidden;
+  max-width: calc(100% - 36px);
+  /* Pages are positioned absolutely (not grid), so a width change doesn't
+     squeeze them — the right page stays put at right:0, and the left page
+     reveals at left:0 once the container is wide enough. */
+  /* Brown leather binding visible THROUGHOUT the book — frames the
+     parchment pages on all sides. Matches the closed cover, so the
+     transition from closed → open keeps the same brown tone everywhere
+     except the page interiors. */
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 150, 0.12), transparent 55%),
+    radial-gradient(80% 60% at 50% 100%, rgba(0, 0, 0, 0.35), transparent 70%),
+    linear-gradient(160deg, #6b4422 0%, #4a2f15 45%, #2a1808 100%);
+  color: #2a1808;
+  border: 1px solid rgba(231, 184, 78, 0.3);
+  border-radius: 8px;
+  box-shadow:
+    0 22px 44px rgba(4, 16, 26, 0.6),
+    inset 0 0 0 1px rgba(231, 184, 78, 0.15);
+  font-family: var(--font-type);
+  /* Width transition is delayed 0.6s so the container only begins growing
+     once the cover has crossed 90° (backface-hidden → invisible). Cover
+     duration is 1.2s; at 50% it's perpendicular; past that we widen. */
+  transition: width 0.6s cubic-bezier(0.55, 0.05, 0.4, 1) 0.6s;
+  /* Perspective so the flipping page reads as 3D. The static spread below
+     stays flat — only `.log-book__flip` rotates. */
+  perspective: 1600px;
+  /* ---- Tunable knobs for the page-turn animation ----
+     Keep --log-book-flip-duration in sync with PAGE_TURN_MS in Voyage.jsx. */
+  --log-book-flip-duration: 0.8s;
+  --log-book-flip-easing: cubic-bezier(0.55, 0.05, 0.4, 1);
+  --log-book-shadow-strength: 0.55;        /* max shadow opacity mid-flip */
+  --log-book-back-tint: #e8d6a1;           /* verso (back face) parchment */
+  --log-book-back-tint-dark: #d6bf7e;
+}
+/* Once the cover starts opening (and beyond), the book widens to the full
+   two-page spread. The width transition above runs concurrently with the
+   cover's rotateY animation. */
+.log-book--opening,
+.log-book--flipping,
+.log-book--open {
+  width: 600px;
+}
+/* Pages are absolutely positioned. CRUCIALLY, both pages are anchored to the
+   container's RIGHT edge — which is itself pinned to the section (right:100px),
+   so both pages have FIXED screen positions throughout the width transition.
+     - Right page: right:0, width:300 → screen x = (right-edge-of-section - 400)
+                                              to (right-edge-of-section - 100)
+     - Left page:  right:300, width:300 → screen x = (right-edge-of-section - 700)
+                                              to (right-edge-of-section - 400)
+   When the container is 300px wide (closed), the left page is entirely
+   outside the container (clipped by overflow:hidden). As the container grows
+   to 600px, the left page is progressively revealed *from the spine outward*,
+   which reads as a natural book-opening reveal.
+   Each page carries its own parchment background, border, and shadow so the
+   container doesn't need any visible chrome. */
+.log-book__page {
+  position: absolute;
+  /* Inset 10px on top, bottom, and outer side — leaves a brown leather
+     frame visible around each page. Inner side meets the spine flush. */
+  top: 10px;
+  height: calc(100% - 20px);
+  width: 290px;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 246, 220, 0.4), transparent 60%),
+    linear-gradient(155deg, #f3e7c5 0%, #e7cf94 100%);
+  border: 1px solid rgba(74, 48, 18, 0.4);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.log-book__page--left {
+  right: 300px;                    /* meets spine at x=300 */
+  border-right: none;
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+  /* Hinges at the spine (its own right edge) so the opening animation
+     unfolds outward to the left, mirroring the cover's flip. */
+  transform-origin: right center;
+  backface-visibility: hidden;
+}
+/* "Closing down" animation on the left side. Timed to run during the SECOND
+   half of the cover-open phase (delay 0.6s, duration 0.6s) — which is exactly
+   when the container starts growing and the left page is no longer clipped.
+   That way the user actually sees the rotation. `both` fill-mode means the
+   page is held at rotateY(90deg) during the 0.6s delay (so it stays edge-on
+   / invisible during the cover's first half) and at rotateY(0deg) after. */
+.log-book--opening .log-book__page--left {
+  animation: leftPageUnfold 0.6s cubic-bezier(0.34, 1.2, 0.64, 1) 0.6s both;
+}
+@keyframes leftPageUnfold {
+  0%   { transform: rotateY(90deg); }
+  100% { transform: rotateY(0deg); }
+}
+.log-book__page--right {
+  right: 10px;                     /* 10px leather frame on outer right */
+  border-left: none;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+/* Soft fade-in of the page content the moment the book settles 'open' —
+   makes the first entry materialize gently after the last rapid flip,
+   instead of snapping in. Only the children of the static pages animate
+   (the flip-overlay content is excluded by the more specific selector). */
+.log-book--open > .log-book__page > * {
+  animation: logBookContentReveal 0.4s ease both;
+}
+@keyframes logBookContentReveal {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .log-book--open > .log-book__page > * { animation: none; }
+}
+
+/* Rapid-flip pages — blank parchment leaves stacked on the right half that
+   flip leftward in succession during the 'flipping' phase, simulating the
+   user riffling through to land on Montessori. animation-delay and
+   animation-duration are set inline per element so we can stagger them. */
+.log-book__rapid {
+  position: absolute;
+  /* Match the right page's inset so the riffle lands cleanly inside the
+     brown leather frame. Hinge at the spine (left edge = x=300). */
+  top: 10px;
+  right: 10px;
+  width: 290px;
+  height: calc(100% - 20px);
+  background:
+    linear-gradient(155deg, #f3e7c5 0%, #e7cf94 100%);
+  border-left: 1px solid rgba(74, 48, 18, 0.18);
+  box-shadow: inset 8px 0 12px -10px rgba(74, 48, 18, 0.5);
+  transform-origin: left center;
+  backface-visibility: hidden;
+  pointer-events: none;
+  animation-name: rapidPageFlip;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes rapidPageFlip {
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(-180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .log-book__rapid { display: none !important; }
+}
+/* ---------- Flipping page (overlay, transient) ---------- */
+.log-book__flip {
+  position: absolute;
+  /* Sized & inset to match the static pages so the flipping page covers
+     exactly the page area (no overflow into the brown leather frame). */
+  top: 10px;
+  width: 290px;
+  height: calc(100% - 20px);
+  transform-style: preserve-3d;
+  pointer-events: none;
+  z-index: 4;
+  animation-duration: var(--log-book-flip-duration);
+  animation-timing-function: var(--log-book-flip-easing);
+  animation-fill-mode: forwards;
+  animation-iteration-count: 1;
+  will-change: transform;
+}
+.log-book__flip--right {
+  right: 10px;                       /* x=300 to x=590 (right page area) */
+  transform-origin: left center;     /* hinge at the spine */
+  animation-name: logBookFlipForward;
+}
+.log-book__flip--left {
+  left: 10px;                        /* x=10 to x=300 (left page area) */
+  transform-origin: right center;    /* hinge at the spine */
+  animation-name: logBookFlipBack;
+}
+.log-book__flip-inner {
   position: absolute;
   inset: 0;
-  z-index: 6;
-  pointer-events: none;
+  transform-style: preserve-3d;
 }
-.log-entry {
+.log-book__flip-face {
   position: absolute;
-  background: rgba(9, 30, 42, 0.78);
-  border: 1px solid rgba(231, 184, 78, 0.3);
-  border-left: 4px solid var(--red-bright);
-  border-radius: 12px;
-  padding: 16px 18px 14px;
-  backdrop-filter: blur(12px) saturate(1.1);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
-  box-shadow: 0 18px 40px rgba(4, 16, 26, 0.55);
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  /* Same parchment as the book body so the front face is seamless with the
+     static spread until rotation begins. */
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 246, 220, 0.4), transparent 60%),
+    linear-gradient(155deg, #f3e7c5 0%, #e7cf94 100%);
+}
+.log-book__flip-face--front {
+  /* Front face holds the OUTGOING half-page content. */
+  z-index: 2;
+}
+.log-book__flip-face--back {
+  /* Back face = verso of the page being turned. Slightly darker / desaturated
+     parchment so it reads as the underside. */
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(120% 100% at 50% 100%, rgba(74, 48, 18, 0.12), transparent 60%),
+    linear-gradient(155deg, var(--log-book-back-tint) 0%, var(--log-book-back-tint-dark) 100%);
+  box-shadow: inset 0 0 0 1px rgba(74, 48, 18, 0.12);
+}
+/* The inner .log-book__page sits inside each face so padding + content
+   render correctly. Strip the flip-face's own page chrome shadow on the
+   front (it inherits the static page's inset shadow) to avoid doubling. */
+.log-book__flip-face .log-book__page { box-shadow: none; }
+
+/* Sheen — gradient overlay that simulates light catching the curve of the
+   page as it tilts. Travels across the face during the flip. */
+.log-book__flip-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
   opacity: 0;
-  visibility: hidden;
-  transform: translateY(10px);
-  pointer-events: none;
-  transition:
-    opacity 0.45s ease,
-    transform 0.45s ease,
-    box-shadow 0.3s,
-    border-color 0.3s;
+  animation: logBookSheen var(--log-book-flip-duration) var(--log-book-flip-easing) forwards;
+  mix-blend-mode: screen;
 }
-.log-entry.active {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  pointer-events: auto;
-  border-color: var(--gold-light);
-  box-shadow:
-    0 0 0 2px rgba(231, 184, 78, 0.4),
-    0 22px 50px rgba(4, 16, 26, 0.62);
+.log-book__flip-sheen--back {
+  background: linear-gradient(
+    260deg,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0) 70%
+  );
 }
-.log-entry--edu { border-left-color: var(--gold-light); }
-.log-entry--current { border-left-color: var(--gold-light); }
-.log-entry__no {
+
+/* Shadow under the flipping page — grows as the page lifts (peaks at 90°),
+   fades as it settles onto the opposite half. Rendered as a sibling so it
+   can blur softly without being clipped by the face's overflow. */
+.log-book__flip-shadow {
   position: absolute;
-  top: -13px; left: -13px;
-  width: 30px; height: 30px;
-  border-radius: 50%;
+  top: 8%;
+  bottom: 8%;
+  left: -8%;
+  right: -8%;
+  pointer-events: none;
+  background: radial-gradient(
+    60% 50% at 50% 55%,
+    rgba(140, 90, 30, var(--log-book-shadow-strength)) 0%,
+    rgba(140, 90, 30, 0) 75%
+  );
+  filter: blur(8px);
+  opacity: 0;
+  z-index: 1;
+  animation: logBookShadow var(--log-book-flip-duration) var(--log-book-flip-easing) forwards;
+}
+
+@keyframes logBookFlipForward {
+  /* Right page lifts up and folds leftward onto the left half. */
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(-180deg); }
+}
+@keyframes logBookFlipBack {
+  /* Left page lifts up and folds rightward onto the right half. */
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(180deg); }
+}
+@keyframes logBookShadow {
+  0%   { opacity: 0; }
+  50%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes logBookSheen {
+  0%   { opacity: 0; }
+  35%  { opacity: 1; }
+  65%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Closed-book leather cover — represents the closed book as a single
+   page-shaped rectangle pinned to the right half (so it's at the same screen
+   position the book occupies when closed). On opening, it rotates around its
+   LEFT edge — which is exactly where the spine of the open book will be —
+   and disappears past 90° via backface-visibility, revealing the right page
+   underneath. The container itself grows leftward concurrently to bring in
+   the left page. */
+.log-book__cover {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 300px;           /* single-page width */
+  z-index: 12;            /* above spine (5) and flip overlay (4) */
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  /* No visible background on the wrapper itself — the two faces below carry
+     the leather (front) and the parchment (back). This makes the rotation
+     read as one continuous flip with NO disappearance at 90°. */
+}
+/* The two faces are absolutely positioned over the wrapper. backface-hidden
+   on each so only the side facing the viewer is drawn. */
+.log-book__cover-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* FRONT face — solid leather throughout the rotation. The decorative gold
+   frame on the front comes from the .log-book__cover-leather child below
+   (kept for the title and gold-rule frame), but it no longer fades — the
+   leather stays brown for the whole flip, matching the brown leather
+   binding visible around the open book. */
+.log-book__cover-face--front {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 150, 0.18), transparent 55%),
+    radial-gradient(80% 60% at 50% 100%, rgba(0, 0, 0, 0.35), transparent 70%),
+    linear-gradient(160deg, #6b4422 0%, #4a2f15 45%, #2a1808 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(231, 184, 78, 0.35),
+    0 22px 44px rgba(4, 16, 26, 0.6);
+}
+.log-book__cover-face--front::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(231, 184, 78, 0.55);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.log-book__cover-face--front::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(231, 184, 78, 0.2);
+  border-radius: 3px;
+  pointer-events: none;
+}
+/* The cover-leather child is no longer needed for cross-fading — leather
+   styling now lives directly on .log-book__cover-face--front. Make it a
+   no-op so the existing JSX still renders without visible effect. */
+.log-book__cover-leather { display: none; }
+/* BACK — also brown leather, so the rotation past 90° stays brown. The
+   container behind it is brown leather too (same gradient), so when the
+   cover unmounts at the end of the rotation, the brown leather binding
+   simply takes over with no perceivable color change. */
+.log-book__cover-face--back {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 220, 150, 0.10), transparent 55%),
+    linear-gradient(160deg, #6b4422 0%, #4a2f15 45%, #2a1808 100%);
+  box-shadow: inset 0 0 0 1px rgba(231, 184, 78, 0.2);
+  transform: rotateY(180deg);
+}
+.log-book__cover-inner {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
+  text-align: center;
+  color: var(--gold-pale, #f3e7c5);
   font-family: var(--font-poster);
-  font-weight: 900;
-  font-size: 14px;
-  background: var(--red);
-  color: var(--gold-pale);
-  border: 2px solid var(--gold-pale);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
 }
-.log-entry--edu .log-entry__no {
-  background: #0f3a52;
-  color: #e7c87f;
-  border-color: #e7c87f;
+.log-book__cover-emblem {
+  font-size: 56px;
+  line-height: 1;
+  color: #e7b84e;
+  margin-bottom: 14px;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6));
 }
-.log-entry__role {
+.log-book__cover-title {
+  font-size: 30px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.log-book__cover-sub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(231, 184, 78, 0.85);
+}
+/* Stack the inner content as a column. */
+.log-book__cover-inner > * { display: block; }
+
+/* The animation: cover rotates 0 → -180deg around the spine. Past -90deg
+   the backface is hidden so it cleanly disappears, revealing the open spread.
+   Duration matches BOOK_OPEN_MS in Voyage.jsx. */
+.log-book__cover--opening {
+  animation: bookCoverOpen 1.2s cubic-bezier(0.55, 0.05, 0.4, 1) forwards;
+}
+@keyframes bookCoverOpen {
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(-180deg); }
+}
+
+/* Reduced-motion users get the cover removed instantly — no rotation. The
+   parent component already short-circuits bookState straight to 'open' in
+   that case, so this is belt-and-suspenders. */
+@media (prefers-reduced-motion: reduce) {
+  .log-book__cover { display: none !important; }
+}
+
+/* Center binding/spine. Anchored to the container's RIGHT edge so it stays
+   at a fixed screen position even while the container grows. Hidden while
+   the book is closed or still opening (the cover edge plays the spine's
+   role visually until the cover is gone). */
+.log-book--closed .log-book__spine,
+.log-book--opening .log-book__spine { opacity: 0; }
+.log-book__spine {
+  position: absolute;
+  top: 0; bottom: 0;
+  right: 291px;                /* (300 - half-width-of-spine 9) = centered on the spine line */
+  width: 18px;
+  opacity: 1;
+  transition: opacity 0.3s ease 0s;
+  background:
+    linear-gradient(to right,
+      transparent 0%,
+      rgba(74, 48, 18, 0.45) 40%,
+      rgba(74, 48, 18, 0.6) 50%,
+      rgba(74, 48, 18, 0.45) 60%,
+      transparent 100%);
+  pointer-events: none;
+  z-index: 5;
+}
+.log-book__spine::before,
+.log-book__spine::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px; height: 5px;
+  background: #f3e7c5;
+  border: 1px solid #3a230a;
+  border-radius: 50%;
+}
+.log-book__spine::before { top: 10%; }
+.log-book__spine::after  { bottom: 10%; }
+/* The two pages. Left has a subtle inner-shadow into the spine, right mirrors it. */
+.log-book__page {
+  padding: 18px 16px 18px;
+  min-width: 0;
+}
+.log-book__page--left {
+  padding-right: 22px;
+  box-shadow: inset -8px 0 12px -10px rgba(74, 48, 18, 0.5);
+}
+.log-book__page--right {
+  padding-left: 22px;
+  box-shadow: inset 8px 0 12px -10px rgba(74, 48, 18, 0.5);
+}
+.log-book__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed rgba(74, 48, 18, 0.4);
+}
+.log-book__no {
   font-family: var(--font-poster);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  color: #3a230a;
+}
+.log-book__date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #5a3e1c;
+}
+.log-book__role {
+  font-family: var(--font-poster);
+  font-size: 16px;
   font-weight: 700;
-  font-size: 18px;
-  color: var(--gold-pale);
   line-height: 1.18;
+  margin: 2px 0 8px;
+  color: #2a1808;
 }
-.log-entry__meta {
+.log-book--current .log-book__role { color: var(--red); }
+.log-book__org {
   display: flex;
   align-items: center;
-  gap: 11px;
-  margin: 8px 0 2px;
+  gap: 8px;
+  margin-bottom: 0;
   flex-wrap: wrap;
 }
-.log-entry__now {
-  font-family: var(--font-type);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--sea);
-  background: var(--gold-light);
-  padding: 3px 9px;
-  border-radius: 2px;
-  white-space: nowrap;
-}
-.log-entry__date {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--gold-light);
-  white-space: nowrap;
-}
-.log-entry__org {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 9px 0 12px;
-}
-.log-entry__org img {
+.log-book__org img {
   width: 26px; height: 26px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: #fff;
   padding: 2px;
   object-fit: contain;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
-.log-entry__org span {
+.log-book__orginfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.log-book__orgname {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #2a1808;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.log-book__orgloc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #5a3e1c;
+  line-height: 1.2;
+}
+.log-book__now {
   font-family: var(--font-type);
-  letter-spacing: 0.04em;
-  color: #cfdcd9;
-  font-size: 14px;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f3e7c5;
+  background: var(--red);
+  padding: 3px 7px;
+  border-radius: 2px;
+  white-space: nowrap;
+  margin-left: auto;
 }
-.log-entry__bullets {
+.log-book__bullets {
   list-style: none;
-  display: grid;
-  gap: 6px;
   padding: 0;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
+  display: grid;
+  gap: 4px;
 }
-.log-entry__bullets li {
+.log-book__bullets li {
   position: relative;
-  padding-left: 18px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: #d9e3e1;
+  padding-left: 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #3a230a;
 }
-.log-entry__bullets li::before {
+.log-book__bullets li::before {
   content: '⚓';
   position: absolute;
-  left: 0; top: 0;
-  color: var(--gold-light);
+  left: 0; top: 1px;
+  color: #8c5a1f;
   font-size: 11px;
 }
-.log-entry__stack {
+.log-book__stack {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
+  margin-top: 8px;
 }
-.log-entry__stack .chip {
-  background: rgba(231, 184, 78, 0.14);
-  color: var(--gold-pale);
-  border: 1px solid rgba(231, 184, 78, 0.32);
-  font-size: 11px;
-  padding: 3px 8px;
+.log-book__stack .chip {
+  background: rgba(74, 48, 18, 0.12);
+  color: #3a230a;
+  border: 1px solid rgba(74, 48, 18, 0.32);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  letter-spacing: 0.02em;
 }
 
-/* Tablet / phone: collapse the floating deck into a stacked list under
-   the map so cards remain readable on narrow screens. */
 @media (max-width: 820px) {
   .sea-scene { aspect-ratio: 4 / 3; }
   .sea-scene__head { top: 4%; left: 6%; max-width: 80%; }
@@ -1325,26 +1757,11 @@ a { color: inherit; text-decoration: none; }
     padding-bottom: 8px;
   }
   .sea-map { position: relative; height: 460px; }
-  .log-deck {
+  .log-book {
     position: static;
-    padding: 18px;
-    display: grid;
-    gap: 14px;
-    pointer-events: auto;
-  }
-  .log-entry {
-    position: static !important;
-    left: auto !important;
-    top: auto !important;
-    width: auto !important;
+    width: auto;
     max-width: 540px;
-    margin: 0 auto;
-    transform: none !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-  }
-  .log-entry.active {
-    box-shadow: 0 0 0 2px rgba(231, 184, 78, 0.5), 0 18px 40px rgba(4, 16, 26, 0.55);
+    margin: 16px auto 0;
   }
 }
 
@@ -1352,6 +1769,12 @@ a { color: inherit; text-decoration: none; }
   .route-chevron,
   .sea-ripple,
   .island.active .isle-ring { animation: none; }
+  /* Belt-and-suspenders: even if the JS gate misfires, kill the flip visuals
+     for reduced-motion users. The static spread already shows the latest
+     entry, so dropping the overlay = instant content swap. */
+  .log-book__flip,
+  .log-book__flip-shadow,
+  .log-book__flip-sheen { display: none !important; }
 }
 
 /* ---- Tablet: shrink rollers but keep horizontal layout ---- */

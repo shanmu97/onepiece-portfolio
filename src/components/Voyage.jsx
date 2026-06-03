@@ -31,7 +31,7 @@ const CHECKPOINTS = [
     type: 'edu',
     label: 'Narayana',
     no: '2',
-    mapX: 660, mapY: 300,
+    mapX: 930, mapY: 250,
     cardLeft: '3%', cardTop: '18%', cardWidth: '34%',
     role: 'Intermediate (MPC) — Higher Secondary',
     date: 'Pre-University · 97.1%',
@@ -48,7 +48,7 @@ const CHECKPOINTS = [
     type: 'edu',
     label: 'VIT-AP',
     no: '3',
-    mapX: 300, mapY: 520,
+    mapX: 560, mapY: 360,
     cardLeft: '62%', cardTop: '36%', cardWidth: '34%',
     role: 'B.Tech — Computer Science & Engineering',
     date: '2021 — 2025 · 8.9 / 10',
@@ -65,7 +65,7 @@ const CHECKPOINTS = [
     type: 'job',
     label: 'Lumiq.ai',
     no: '4',
-    mapX: 710, mapY: 700,
+    mapX: 230, mapY: 440,
     cardLeft: '3%', cardTop: '52%', cardWidth: '34%',
     role: 'Software Developer Intern',
     date: 'Jan 2025 — Jun 2025',
@@ -83,7 +83,7 @@ const CHECKPOINTS = [
     type: 'job',
     label: 'TCS',
     no: '5',
-    mapX: 360, mapY: 880,
+    mapX: 70, mapY: 660,
     cardLeft: '62%', cardTop: '68%', cardWidth: '34%',
     role: 'Systems Engineer',
     date: 'Nov 2024 — Feb 2026',
@@ -101,7 +101,7 @@ const CHECKPOINTS = [
     type: 'job',
     label: 'Joveo',
     no: '6',
-    mapX: 680, mapY: 1050,
+    mapX: 340, mapY: 810,
     cardLeft: '3%', cardTop: '83%', cardWidth: '34%',
     role: 'Software Engineer',
     date: 'Feb 2026 — Present',
@@ -117,19 +117,17 @@ const CHECKPOINTS = [
   },
 ]
 
-// Hand-tuned cubic Bezier weaving through every checkpoint in order. First leg
-// re-curved for Montessori's shifted x=560 anchor; rest copied verbatim from
-// the offline portfolio reference.
+// One cubic Bezier per leg, each with a shallow ~50-unit perpendicular bump
+// for a consistent, gently-undulating sea route. Bump direction alternates
+// (up / down / up / left / up) so the path reads as a rhythmic wave rather
+// than a series of disconnected curves.
 const ROUTE_D =
-  'M560 150 C 600 180, 635 260, 660 300 ' +
-  'C 672.1 330.2 597.4 467.2 537.4 503.9 ' +
-  'C 477.4 540.5 312.8 485.5 300 520 ' +
-  'C 287.2 554.5 392.4 680.7 460.8 710.7 ' +
-  'C 529.1 740.7 689.2 670.5 710 700 ' +
-  'C 730.8 729.5 643.6 857.8 585.3 887.8 ' +
-  'C 527 917.8 379.5 850.9 360 880 ' +
-  'C 340.5 909.1 415.1 1033.8 468.4 1062.1 ' +
-  'C 521.7 1090.5 644.7 1052 680 1050'
+  'M560 150 ' +
+  'C 699 125, 823 159, 930 250 ' +     // 1 → 2: shallow UP bump
+  'C 824 344, 700 381, 560 360 ' +     // 2 → 3: shallow DOWN bump
+  'C 436 328, 326 355, 230 440 ' +     // 3 → 4: shallow UP bump
+  'C 126 476, 70 550, 70 660 ' +       // 4 → 5: shallow LEFT bump
+  'C 135 763, 219 813, 340 810'        // 5 → 6: shallow DOWN bump
 
 // Render one isometric island at the origin (use a wrapping transform to place).
 // Kind="edu" gives a tropical green/yellow look; "job" inverts the badge color.
@@ -178,11 +176,295 @@ function IslandArt({ no, kind }) {
   )
 }
 
+// Per-segment sail time. The boat moves continuously along the route; each
+// island-to-island leg takes SAIL_MS, then the active log card swaps the
+// instant the ship arrives at the next island. INITIAL_DELAY_MS gives the
+// first card a brief beat before the ship pushes off.
+const SAIL_MS = 2800
+const INITIAL_DELAY_MS = 500
+
+// Page-turn duration must match the CSS keyframe (--log-book-flip-duration).
+const PAGE_TURN_MS = 800
+
+// Book-open duration must match the CSS keyframe `bookCoverOpen`. The cover
+// rotates leftward around the spine; at the end of this, the spread is fully
+// visible and the rapid-flip sequence begins.
+const BOOK_OPEN_MS = 1200
+
+// After the cover opens, a stack of blank pages flips quickly in succession —
+// the user sees the book being riffled through to land on the first entry.
+const RAPID_FLIP_COUNT = 10
+const RAPID_FLIP_DURATION_MS = 180   // each individual page flip
+const RAPID_FLIP_STAGGER_MS = 75     // delay between successive flips
+const RAPID_FLIPS_TOTAL_MS =
+  RAPID_FLIP_DURATION_MS + (RAPID_FLIP_COUNT - 1) * RAPID_FLIP_STAGGER_MS
+
+// One half-page of the log book. `side` is 'left' or 'right'. Pulling this
+// out as a presentational component lets us render both the static spread
+// underneath the flip AND the previous-page content on the flipping overlay
+// from one source of truth.
+function LogBookHalf({ entry, side }) {
+  if (!entry) return null
+  if (side === 'left') {
+    const [orgName, ...locParts] = entry.org.split('·').map((s) => s.trim())
+    const location = locParts.join(' · ')
+    return (
+      <>
+        <header className="log-book__head">
+          <span className="log-book__no">№ {entry.no}</span>
+          <span className="log-book__date">{entry.date}</span>
+        </header>
+        <h3 className="log-book__role">{entry.role}</h3>
+        <div className="log-book__org">
+          <img src={entry.logo} alt={orgName} />
+          <div className="log-book__orginfo">
+            <span className="log-book__orgname">{orgName}</span>
+            {location && <span className="log-book__orgloc">{location}</span>}
+          </div>
+          {entry.isCurrent && <span className="log-book__now">Current</span>}
+        </div>
+        {entry.chips.length > 0 && (
+          <div className="log-book__stack">
+            {entry.chips.map((c) => (
+              <span key={c} className="chip">{c}</span>
+            ))}
+          </div>
+        )}
+      </>
+    )
+  }
+  return (
+    <ul className="log-book__bullets">
+      {entry.bullets.map((b, j) => (
+        <li key={j}>{b}</li>
+      ))}
+    </ul>
+  )
+}
+
+// The open book. Maintains its own page-turn state machine: the underlying
+// static spread always shows `activeIdx` immediately, while a transient
+// overlay element holds the *previous* half-page content and rotates around
+// the spine, revealing the new content underneath as it passes 90°.
+function LogBook({ activeIdx, pageDir, entries, bookState }) {
+  const current = entries[activeIdx]
+  // `previous` is the entry that should appear on the flipping page's front
+  // face (the page we're turning away from). It's non-null only while a
+  // turn is in flight.
+  const [flip, setFlip] = useState({
+    previousIdx: null,
+    dir: 'forward',
+    // Bumps each time a new turn starts, even mid-animation. Used as the
+    // overlay element's React `key` so the CSS animation restarts cleanly
+    // when rapid clicks queue up.
+    nonce: 0,
+  })
+  // Track the last activeIdx we reacted to. Avoids re-triggering the flip on
+  // unrelated re-renders.
+  const lastActiveRef = useRef(activeIdx)
+  // Hold the timer id so a follow-up turn can cancel the cleanup of an
+  // in-flight one before it stomps fresh state.
+  const cleanupTimerRef = useRef(0)
+
+  useEffect(() => {
+    if (lastActiveRef.current === activeIdx) return
+    const previousIdx = lastActiveRef.current
+    lastActiveRef.current = activeIdx
+
+    if (typeof window !== 'undefined') {
+      const reduce = window
+        .matchMedia('(prefers-reduced-motion: reduce)')
+        .matches
+      if (reduce) {
+        // Reduced motion: hard swap, no overlay. The static spread under
+        // the (never-rendered) overlay already shows the latest entry, so
+        // there's nothing to set — just bail before the flip kicks off.
+        return undefined
+      }
+    }
+
+    if (cleanupTimerRef.current) {
+      clearTimeout(cleanupTimerRef.current)
+      cleanupTimerRef.current = 0
+    }
+
+    setFlip((prev) => ({
+      previousIdx,
+      dir: pageDir,
+      nonce: prev.nonce + 1,
+    }))
+
+    const t = window.setTimeout(() => {
+      setFlip((prev) => ({ ...prev, previousIdx: null }))
+      cleanupTimerRef.current = 0
+    }, PAGE_TURN_MS)
+    cleanupTimerRef.current = t
+
+    return () => {
+      // Only this effect run's timer needs clearing; a later run will have
+      // overwritten cleanupTimerRef.current already.
+      clearTimeout(t)
+    }
+  }, [activeIdx, pageDir])
+
+  useEffect(
+    () => () => {
+      if (cleanupTimerRef.current) clearTimeout(cleanupTimerRef.current)
+    },
+    [],
+  )
+
+  if (!current) return null
+
+  const isTurning = flip.previousIdx != null
+  const previous = isTurning ? entries[flip.previousIdx] : null
+  // Forward: right page lifts and folds onto the left. The flipping overlay
+  // sits on the right half, hinged at the spine (left edge).
+  // Back: left page lifts and folds onto the right. Overlay on the left half,
+  // hinged at the spine (right edge).
+  const flipSide = flip.dir === 'back' ? 'left' : 'right'
+
+  return (
+    <aside
+      className={
+        'log-book' +
+        ' log-book--' + (current.type === 'edu' ? 'edu' : 'job') +
+        (current.isCurrent ? ' log-book--current' : '') +
+        (isTurning ? ' log-book--turning log-book--turning-' + flip.dir : '') +
+        ' log-book--' + bookState
+      }
+      aria-live="polite"
+    >
+      {/* Static spread — always reflects the current (latest) entry once
+          the book is fully open. During 'opening' / 'flipping' both pages
+          render as blank parchment (no content) so the riffle effect lands
+          *into* the first entry rather than past it. */}
+      <div className="log-book__page log-book__page--left">
+        {bookState === 'open' && <LogBookHalf entry={current} side="left" />}
+      </div>
+      <div className="log-book__page log-book__page--right">
+        {bookState === 'open' && <LogBookHalf entry={current} side="right" />}
+      </div>
+
+      {/* Flipping overlay — sits on top of one half, rotates around the spine.
+          Front face = previous entry's matching half (the page peeling away).
+          Back face = current entry's OPPOSITE half (the verso revealed
+          mid-flip — what you'd see on the underside of a real page as it
+          settles). */}
+      {isTurning && previous && (
+        <div
+          key={flip.nonce}
+          className={
+            'log-book__flip log-book__flip--' + flipSide
+          }
+          aria-hidden="true"
+        >
+          <div className="log-book__flip-shadow" />
+          <div className="log-book__flip-inner">
+            <div className="log-book__flip-face log-book__flip-face--front">
+              <div
+                className={
+                  'log-book__page log-book__page--' + flipSide
+                }
+              >
+                <LogBookHalf entry={previous} side={flipSide} />
+              </div>
+              <div className="log-book__flip-sheen" />
+            </div>
+            <div className="log-book__flip-face log-book__flip-face--back">
+              <div
+                className={
+                  'log-book__page log-book__page--' +
+                  (flipSide === 'right' ? 'left' : 'right')
+                }
+              >
+                <LogBookHalf
+                  entry={current}
+                  side={flipSide === 'right' ? 'left' : 'right'}
+                />
+              </div>
+              <div className="log-book__flip-sheen log-book__flip-sheen--back" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Spine sits above the flipping page so the hinge is always visible. */}
+      <div className="log-book__spine" aria-hidden="true"></div>
+
+      {/* Rapid-flip pages — only rendered during the 'flipping' phase. Each
+          one starts stacked on the right half (rotateY 0) and flips leftward
+          around the spine with a staggered delay. The user sees the book
+          being riffled through. The first to flip is on top of the stack
+          (highest z-index); when it rotates past 90° it's gone (backface
+          hidden), revealing the next page beneath, and so on. */}
+      {bookState === 'flipping' &&
+        Array.from({ length: RAPID_FLIP_COUNT }, (_, i) => (
+          <div
+            key={`rapid-${i}`}
+            className="log-book__rapid"
+            style={{
+              animationDelay: `${i * RAPID_FLIP_STAGGER_MS}ms`,
+              animationDuration: `${RAPID_FLIP_DURATION_MS}ms`,
+              zIndex: 100 - i,   // earlier-flipping pages sit on top
+            }}
+            aria-hidden="true"
+          />
+        ))}
+
+      {/* Leather cover — shown when the book is closed or opening. The cover
+          has TWO 3D faces (preserve-3d): a leather front and a parchment
+          back. As it rotates 0 → -180° around the spine, the front shows
+          0 → 90°, then the back takes over 90° → 180°, ending up lying flat
+          on the LEFT page area with the parchment back facing the viewer.
+          Since the left page beneath is also parchment, the eventual
+          unmount (at bookState='flipping') is visually seamless. */}
+      {bookState !== 'open' && bookState !== 'flipping' && (
+        <div
+          className={
+            'log-book__cover' +
+            (bookState === 'opening' ? ' log-book__cover--opening' : '')
+          }
+          aria-hidden="true"
+        >
+          <div className="log-book__cover-face log-book__cover-face--front">
+            {/* Leather skin overlay — sits on top of the parchment-coloured
+                front face. Fades out during the first half of the rotation
+                so that by the time the cover crosses 90°, both faces are
+                the same parchment colour and there's no visible jump. */}
+            <div className="log-book__cover-leather" />
+            <div className="log-book__cover-inner">
+              <div className="log-book__cover-emblem">⚓</div>
+              <div className="log-book__cover-title">Captain&apos;s Log</div>
+              <div className="log-book__cover-sub">The Grand Voyage</div>
+            </div>
+          </div>
+          <div className="log-book__cover-face log-book__cover-face--back" />
+        </div>
+      )}
+    </aside>
+  )
+}
+
 export default function Voyage() {
-  const [activeIdx, setActiveIdx] = useState(0)
+  // Bundle the active index with the last page-turn direction so both update
+  // atomically in a single state transition — that way the mounted log-book
+  // gets the correct directional animation class on its very first render.
+  const [{ idx: activeIdx, dir: pageDir }, setActiveState] = useState({
+    idx: 0,
+    dir: 'forward',
+  })
+  const setActiveIdx = (next) =>
+    setActiveState((prev) => ({
+      idx: next,
+      dir: next < prev.idx ? 'back' : 'forward',
+    }))
+  // Book opening state machine — drives the leather-cover animation on first
+  // viewport entry. 'closed' → 'opening' (cover rotates) → 'open' (cover gone).
+  const [bookState, setBookState] = useState('closed')
   const [chevrons, setChevrons] = useState([])
   // Ship position + heading (in viewBox units / degrees). Defaults to the
-  // first island so the ship is parked at Montessori before any scroll.
+  // first island so the ship is parked at Montessori before the voyage starts.
   const [shipPos, setShipPos] = useState({
     x: CHECKPOINTS[0].mapX,
     y: CHECKPOINTS[0].mapY,
@@ -192,6 +474,14 @@ export default function Voyage() {
   const sectionRef = useRef(null)
   // path-length fraction (0..1) of each checkpoint; computed once on mount
   const fractionsRef = useRef([])
+  // Guard so the auto-voyage runs exactly once per page load.
+  const hasSailedRef = useRef(false)
+  const rafRef = useRef(0)
+  // Current fraction (0..1) the ship occupies on the route. Used by the
+  // click-to-sail handler to animate from the ship's actual position.
+  const currentFractionRef = useRef(0)
+  // Exposed by the effect so click handlers can sail the ship.
+  const sailToIslandRef = useRef(null)
 
   // Sample the route at four fractions to place directional chevrons.
   useEffect(() => {
@@ -208,14 +498,11 @@ export default function Voyage() {
     setChevrons(next)
   }, [])
 
-  // Scroll-driven ship + auto-active card.
-  //   1. On mount, find the path-length fraction nearest each island's center.
-  //   2. On scroll, compute section progress (0 when entering viewport, 1 when
-  //      fully scrolled past), translate to a point on the route, and update
-  //      ship pose + the active checkpoint (closest fraction below progress).
+  // Auto-voyage: when the section first enters the viewport, animate the ship
+  // along the full route once, updating the active card as it passes each
+  // island's path-fraction. Runs exactly once per mount.
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const path = pathRef.current
     const section = sectionRef.current
     if (!path || !section) return
@@ -241,67 +528,145 @@ export default function Voyage() {
     })
     fractionsRef.current = fractions
 
-    if (reduceMotion) return // no scroll-driven motion for reduced-motion users
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    let raf = 0
-    const update = () => {
-      raf = 0
-      const rect = section.getBoundingClientRect()
-      const vh = window.innerHeight
-      const total = vh + rect.height
-      const traveled = vh - rect.top
-      const progress = Math.max(0, Math.min(1, traveled / total))
-
-      const dist = totalLen * progress
+    // direction: +1 = sailing forward along the path (fraction increasing),
+    // -1 = sailing backward. We sample the tangent in the direction of motion
+    // so the bow always points where the ship is heading.
+    const setShipToFraction = (f, direction = 1) => {
+      currentFractionRef.current = f
+      const dist = totalLen * f
       const pt = path.getPointAtLength(dist)
-      const ahead = path.getPointAtLength(Math.min(totalLen, dist + 4))
-      const angle = (Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180) / Math.PI
+      const lookDist =
+        direction >= 0
+          ? Math.min(totalLen, dist + 4)
+          : Math.max(0, dist - 4)
+      const ahead = path.getPointAtLength(lookDist)
+      const dx = (ahead.x - pt.x) * (direction >= 0 ? 1 : -1)
+      const dy = (ahead.y - pt.y) * (direction >= 0 ? 1 : -1)
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI
       setShipPos({ x: pt.x, y: pt.y, angle })
+    }
 
-      // Active card = checkpoint whose fraction range contains progress.
-      // Boundaries are midpoints between consecutive fractions so each
-      // island "owns" the segment closest to it.
-      let active = fractions.length - 1
-      for (let i = 0; i < fractions.length - 1; i++) {
-        const mid = (fractions[i] + fractions[i + 1]) / 2
-        if (progress < mid) {
-          active = i
-          break
+    // easeInOutSine — soft accelerate / decelerate so the ship pulls smoothly
+    // out of the start point and glides into the target.
+    const ease = (t) => 0.5 - Math.cos(Math.PI * t) / 2
+
+    // Animate the ship from its current fraction to `targetFraction` over
+    // `durationMs`. Cancels any in-progress sail (so a click during the
+    // auto-voyage redirects the ship instead of fighting it). When the sail
+    // completes, sets activeIdx to `targetIdx` and calls `onDone`.
+    const sailTo = (targetFraction, targetIdx, durationMs, onDone) => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+      const from = currentFractionRef.current
+      const to = targetFraction
+      const direction = to >= from ? 1 : -1
+      const start = performance.now()
+
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / durationMs)
+        setShipToFraction(from + (to - from) * ease(t), direction)
+        if (t >= 1) {
+          if (targetIdx != null) setActiveIdx(targetIdx)
+          rafRef.current = 0
+          onDone?.()
+          return
         }
+        rafRef.current = requestAnimationFrame(tick)
       }
-      setActiveIdx(active)
+      rafRef.current = requestAnimationFrame(tick)
     }
 
-    const onScroll = () => {
-      if (raf) return
-      raf = requestAnimationFrame(update)
+    // Expose click-to-sail. Duration scales with distance so adjacent-island
+    // clicks feel snappy and far jumps don't whip across the screen.
+    sailToIslandRef.current = (idx) => {
+      const target = fractions[idx]
+      const from = currentFractionRef.current
+      const segCount = fractions.length - 1
+      const segmentsTraversed = Math.abs(target - from) * segCount
+      const duration = Math.max(
+        700,
+        Math.min(SAIL_MS * 2.2, SAIL_MS * segmentsTraversed),
+      )
+      sailTo(target, idx, duration)
     }
 
-    update() // seed initial position based on current scroll
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
+    const startVoyage = () => {
+      if (hasSailedRef.current) return
+      hasSailedRef.current = true
+
+      // Park the ship at island 0 and show its card.
+      setShipToFraction(fractions[0])
+      setActiveIdx(0)
+
+      if (reduceMotion) {
+        // Snap straight to open + last island for reduced-motion users.
+        setBookState('open')
+        setShipToFraction(fractions[fractions.length - 1])
+        setActiveIdx(CHECKPOINTS.length - 1)
+        return
+      }
+
+      // Three-phase entrance:
+      //   1. 'opening' — leather cover rotates leftward (BOOK_OPEN_MS)
+      //   2. 'flipping' — stack of blank pages riffles through (RAPID_FLIPS_TOTAL_MS)
+      //   3. 'open' — settles on Montessori; ship can push off
+      setBookState('opening')
+      setTimeout(() => setBookState('flipping'), BOOK_OPEN_MS)
+      setTimeout(
+        () => setBookState('open'),
+        BOOK_OPEN_MS + RAPID_FLIPS_TOTAL_MS,
+      )
+
+      // Chain legs: sail to island 1, on arrival sail to 2, etc.
+      const sailLeg = (targetIdx) => {
+        if (targetIdx >= fractions.length) return
+        sailTo(fractions[targetIdx], targetIdx, SAIL_MS, () =>
+          sailLeg(targetIdx + 1),
+        )
+      }
+
+      // Wait for the full opening sequence (cover + rapid flips) before the
+      // ship pushes off, so the user sees Montessori land cleanly first.
+      setTimeout(
+        () => sailLeg(1),
+        BOOK_OPEN_MS + RAPID_FLIPS_TOTAL_MS + INITIAL_DELAY_MS,
+      )
+    }
+
+    // threshold: 0 (any pixel visible) — the voyage section is taller than the
+    // viewport, so a non-zero threshold may never trigger. rootMargin nudges
+    // the trigger a bit earlier so the ship is already moving by the time the
+    // map is fully on-screen.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            startVoyage()
+            observer.disconnect()
+            break
+          }
+        }
+      },
+      { threshold: 0, rootMargin: '0px 0px -10% 0px' },
+    )
+    observer.observe(section)
 
     return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-      if (raf) cancelAnimationFrame(raf)
+      observer.disconnect()
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
   }, [])
 
-  // Click on an island: smooth-scroll the page so the ship lands on it.
-  // Falls back to a direct state update if fractions haven't computed yet.
+  // Click on an island: animate the ship from its current position along the
+  // route to that island. Active card swaps on arrival. If the sail function
+  // hasn't been wired up yet (effect hasn't run), fall back to highlight-only.
   const onIslandActivate = (i) => {
-    const fractions = fractionsRef.current
-    const section = sectionRef.current
-    if (!fractions.length || !section) {
+    if (sailToIslandRef.current) {
+      sailToIslandRef.current(i)
+    } else {
       setActiveIdx(i)
-      return
     }
-    const vh = window.innerHeight
-    const total = vh + section.offsetHeight
-    const absoluteTop = section.getBoundingClientRect().top + window.scrollY
-    const targetScrollY = absoluteTop - vh + fractions[i] * total
-    window.scrollTo({ top: targetScrollY, behavior: 'smooth' })
   }
 
   const onIslandKey = (e, i) => {
@@ -331,7 +696,7 @@ export default function Voyage() {
 
           <svg
             className="sea-map"
-            viewBox="0 0 1000 1200"
+            viewBox="0 0 1000 900"
             preserveAspectRatio="xMidYMid meet"
           >
             {/* Horizon dividing the two zones */}
@@ -409,7 +774,7 @@ export default function Voyage() {
               </g>
             ))}
 
-            {/* Top-down ship — sails along the route as the user scrolls */}
+            {/* Top-down ship — auto-sails the route once when the section appears */}
             <g
               className="ship"
               transform={`translate(${shipPos.x} ${shipPos.y}) rotate(${shipPos.angle})`}
@@ -442,47 +807,17 @@ export default function Voyage() {
             </g>
           </svg>
 
-          {/* Floating log-entry cards — one per island, only the active one shows */}
-          <div className="log-deck">
-            {CHECKPOINTS.map((cp, i) => (
-              <article
-                key={cp.id}
-                id={`log-${cp.id}`}
-                className={
-                  'log-entry' +
-                  ' log-entry--' + (cp.type === 'edu' ? 'edu' : 'job') +
-                  (cp.isCurrent ? ' log-entry--current' : '') +
-                  (i === activeIdx ? ' active' : '')
-                }
-                style={{ left: cp.cardLeft, top: cp.cardTop, width: cp.cardWidth }}
-              >
-                <span className="log-entry__no">{cp.no}</span>
-                <div className="log-entry__role">{cp.role}</div>
-                <div className="log-entry__meta">
-                  {cp.isCurrent && (
-                    <span className="log-entry__now">Current Voyage</span>
-                  )}
-                  <span className="log-entry__date">{cp.date}</span>
-                </div>
-                <div className="log-entry__org">
-                  <img src={cp.logo} alt={cp.org} />
-                  <span>{cp.org}</span>
-                </div>
-                <ul className="log-entry__bullets">
-                  {cp.bullets.map((b, j) => (
-                    <li key={j}>{b}</li>
-                  ))}
-                </ul>
-                {cp.chips.length > 0 && (
-                  <div className="log-entry__stack">
-                    {cp.chips.map((c) => (
-                      <span key={c} className="chip">{c}</span>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
+          {/* Captain's log book — fixed bottom-right of the sea-scene.
+              Renders a real-feel page-turn: the static spread underneath
+              always shows the latest active checkpoint; a transient
+              "flipping page" overlay holds the previous half-page content
+              and rotates around the spine to reveal what's underneath. */}
+          <LogBook
+            activeIdx={activeIdx}
+            pageDir={pageDir}
+            entries={CHECKPOINTS}
+            bookState={bookState}
+          />
 
           <div className="sea-scene__hint" aria-hidden="true">
             <span>⚓</span>
