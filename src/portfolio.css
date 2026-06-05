@@ -1387,9 +1387,24 @@ a { color: inherit; text-decoration: none; }
   box-shadow: inset 0 0 0 1px rgba(74, 48, 18, 0.12);
 }
 /* The inner .log-book__page sits inside each face so padding + content
-   render correctly. Strip the flip-face's own page chrome shadow on the
-   front (it inherits the static page's inset shadow) to avoid doubling. */
-.log-book__flip-face .log-book__page { box-shadow: none; }
+   render correctly. The flip-face is already inset to match the static
+   page area, so the inner page must fill its parent (not re-apply the
+   page's own absolute insets) and drop the border + box-shadow chrome —
+   otherwise a visible 1px outline appears around the page only while
+   turning. */
+.log-book__flip-face .log-book__page {
+  position: absolute;
+  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  height: auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
 
 /* Sheen — gradient overlay that simulates light catching the curve of the
    page as it tilts. Travels across the face during the flip. */
@@ -2604,5 +2619,89 @@ html.gear5 .g5-pullable > .section > *,
 html.gear5 .g5-pullable > .footer > * {
   position: relative;
   z-index: 1;
+}
+
+/* ---------------------------------------------------------------
+   Load gate — themed splash while fonts/images settle
+   --------------------------------------------------------------- */
+.pf-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--paper) 0%, var(--paper-2) 55%, var(--paper-3) 100%);
+  color: var(--ink);
+  opacity: 1;
+  transition: opacity 380ms ease;
+  pointer-events: auto;
+  /* Keep above any portfolio overlays during the cross-fade. */
+  isolation: isolate;
+}
+.pf-loader--leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Subtle paper grain so the parchment doesn't read as a flat fill. */
+.pf-loader__paper {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(133,99,53,0.10), transparent 40%),
+    radial-gradient(circle at 75% 65%, rgba(133,99,53,0.08), transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(184,150,90,0.10), transparent 50%);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.pf-loader__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 36px;
+  text-align: center;
+}
+.pf-loader__compass {
+  width: 120px;
+  height: 120px;
+  filter: drop-shadow(0 6px 16px rgba(43,28,13,0.30));
+}
+.pf-loader__rose {
+  transform-origin: 60px 60px;
+  animation: pf-loader-spin 4.5s linear infinite;
+}
+@keyframes pf-loader-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.pf-loader__caption {
+  margin: 0;
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: var(--red);
+  text-shadow: 0 1px 0 rgba(255,240,200,0.5);
+}
+.pf-loader__dots {
+  display: inline-block;
+  width: 1.5em;
+  text-align: left;
+  color: var(--red-dark);
+}
+.pf-loader__sub {
+  margin: 0;
+  font-family: var(--font-type);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-loader__rose { animation: none; }
+  .pf-loader { transition: opacity 120ms linear; }
 }
 

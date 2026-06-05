@@ -324,6 +324,16 @@ function LogBook({ activeIdx, pageDir, entries, bookState }) {
   // hinged at the spine (right edge).
   const flipSide = flip.dir === 'back' ? 'left' : 'right'
 
+  // While a turn is in flight, the *non-flipping* static half must keep
+  // showing the previous entry until the overlay lands — otherwise the new
+  // content leaks through on the side not covered by the flip. The flipping
+  // side stays as `current` (it's hidden behind the overlay's front face and
+  // we want a seamless reveal once the overlay unmounts).
+  const staticLeftEntry =
+    isTurning && previous && flipSide === 'right' ? previous : current
+  const staticRightEntry =
+    isTurning && previous && flipSide === 'left' ? previous : current
+
   return (
     <aside
       className={
@@ -340,10 +350,14 @@ function LogBook({ activeIdx, pageDir, entries, bookState }) {
           render as blank parchment (no content) so the riffle effect lands
           *into* the first entry rather than past it. */}
       <div className="log-book__page log-book__page--left">
-        {bookState === 'open' && <LogBookHalf entry={current} side="left" />}
+        {bookState === 'open' && (
+          <LogBookHalf entry={staticLeftEntry} side="left" />
+        )}
       </div>
       <div className="log-book__page log-book__page--right">
-        {bookState === 'open' && <LogBookHalf entry={current} side="right" />}
+        {bookState === 'open' && (
+          <LogBookHalf entry={staticRightEntry} side="right" />
+        )}
       </div>
 
       {/* Flipping overlay — sits on top of one half, rotates around the spine.
