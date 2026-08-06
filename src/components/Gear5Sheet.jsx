@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { COLS, ROWS, ensureMounted, subscribe } from '../lib/g5-mesh'
+import { ensureMounted, subscribe } from '../lib/g5-mesh'
 
 // <Gear5Sheet /> draws the shared mass-spring mesh as a full-viewport canvas
 // behind the portfolio so the user can SEE the rubber sheet stretching — not
@@ -16,10 +16,6 @@ import { COLS, ROWS, ensureMounted, subscribe } from '../lib/g5-mesh'
 // resized; otherwise the last frame stays on screen (battery-friendly).
 
 const CANVAS_ALPHA = 0.55
-const WIRE_BASE_ALPHA = 0.18
-const WIRE_PULSE_AMPLITUDE = 0.06 // gentle alive-look on the lattice
-const WIRE_PULSE_HZ = 0.6
-const ZONE_BLEND_COLS = 2 // soft 2-column gradient at the vertical seam
 
 export default function Gear5Sheet() {
   const canvasRef = useRef(null)
@@ -45,7 +41,6 @@ export default function Gear5Sheet() {
     let palette = readPalette()
 
     let drawRaf = 0
-    let pulseStart = 0
 
     const sizeCanvas = () => {
       viewportW = window.innerWidth
@@ -65,7 +60,7 @@ export default function Gear5Sheet() {
       drawRaf = requestAnimationFrame(drawFrame)
     }
 
-    const drawFrame = (ts) => {
+    const drawFrame = () => {
       drawRaf = 0
       if (!active || !snapshot || !snapshot.wrap) {
         ctx.clearRect(0, 0, viewportW, viewportH)
@@ -94,7 +89,6 @@ export default function Gear5Sheet() {
       canvas.style.display = 'block'
       sizeCanvas()
       palette = readPalette()
-      pulseStart = 0
       unsubscribe = subscribe(onSnapshot)
       requestDraw()
     }

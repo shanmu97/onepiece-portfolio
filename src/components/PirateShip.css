@@ -1,0 +1,540 @@
+.ship-scale {
+  --ink-sky:   #150f2e;
+  --dusk:      #4a2550;
+  --ember:     #c1543c;
+  --wood:      #5a3520;
+  --wood-hi:   #7a4a2c;
+  --wood-dark: #36200f;
+  --gold:      #cf9a3e;
+  --gold-deep: #8e5f1f;
+  --cream:     #d8c79a;
+  --crimson:   #8e2f2a;
+  --crimson-dk:#4a1714;
+  --sail:      #e9dcbd;
+  --sail-shade:#cdbfa0;
+  --bone:      #f3efe4;
+  --flag-ink:  #17120e;
+  --window:    #ffc46b;
+
+  --s: 1;
+  position: absolute;
+  width: 460px;
+  height: 330px;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.ship-drift { position: relative; width: 100%; height: 100%; animation: drift 14s ease-in-out infinite; }
+.ship-bob   { width: 100%; height: 100%; animation: bob 5s ease-in-out infinite; }
+.ship-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* animation: pitch 7s ease-in-out infinite; */ /* Straightening the ship */
+  transform-origin: 50% 90%;
+}
+
+.hull {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 460px;
+  height: 190px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1.5px, transparent 1.5px 12px),
+    linear-gradient(var(--wood-hi) 18%, var(--wood) 52%, var(--wood-dark));
+  clip-path: polygon(
+    2px 74px, 40px 96px, 120px 100px, 248px 100px, 252px 78px, 336px 72px, 
+    340px 30px, 430px 24px, 432px 12px, 438px 12px, 440px 22px, 454px 21px, 
+    460px 96px, 452px 138px, 420px 168px, 330px 186px, 210px 190px, 
+    110px 182px, 58px 156px, 26px 122px, 6px 90px
+  );
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));
+}
+
+.hull-belly {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: 146px;
+  height: 80px;
+  transform: rotate(-7deg);
+  transform-origin: center;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1.5px, transparent 1.5px 12px),
+    linear-gradient(#7e2a26, var(--crimson-dk));
+}
+
+.hull-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 58%, rgba(0, 0, 0, .42));
+}
+
+.stripe {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  transform-origin: center;
+  overflow: hidden;
+}
+.stripe--gold  { top: 116px; height: 5px; transform: rotate(-7deg); background: linear-gradient(90deg, #9a6f2a, var(--gold), #9a6f2a); }
+.stripe--cream { top: 140px; height: 3px; transform: rotate(-7deg); background: var(--cream); opacity: .65; }
+
+.stripe--gold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60px;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 200, .95), transparent);
+  animation: stripe-sheen 5.5s ease-in-out infinite;
+}
+
+.frieze {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: 102px;
+  height: 12px;
+  transform: rotate(-7deg);
+  transform-origin: center;
+  background: repeating-conic-gradient(from 45deg, var(--crimson) 0 25%, var(--gold) 0 50%);
+  background-size: 14px 14px;
+  border-top: 1px solid rgba(207, 154, 62, .6);
+  border-bottom: 1px solid rgba(207, 154, 62, .6);
+  opacity: .75;
+}
+
+.castle-seam {
+  position: absolute;
+  left: 341px;
+  top: 30px;
+  width: 2px;
+  height: 74px;
+  background: rgba(0, 0, 0, .25);
+}
+
+.ports {
+  position: absolute;
+  top: 136px;
+  left: 96px;
+  display: flex;
+  gap: 34px;
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+.ports b {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: radial-gradient(circle at 38% 35%, #241408, #0c0603 70%);
+  box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px rgba(0, 0, 0, .3);
+}
+
+.medallion {
+  position: absolute;
+  left: 286px;
+  top: 79px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--gold-deep);
+  background: repeating-conic-gradient(var(--gold) 0 30deg, #9a6f2a 30deg 60deg);
+}
+
+.gallery-frame {
+  position: absolute;
+  right: 24px;
+  top: 33px;
+  width: 72px;
+  height: 42px;
+  border: 2px solid rgba(207, 154, 62, .75);
+  border-radius: 5px;
+}
+.stern-glass {
+  position: absolute;
+  right: 30px;
+  display: flex;
+  gap: 8px;
+}
+.stern-glass--upper { top: 38px; }
+.stern-glass--lower { top: 58px; }
+.stern-glass b {
+  width: 9px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--window);
+  box-shadow: 0 0 8px 2px rgba(255, 196, 107, .5);
+}
+
+.rail {
+  position: absolute;
+  background: repeating-linear-gradient(90deg, var(--wood-dark) 0 2.5px, transparent 2.5px 9px);
+}
+.rail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -2px;
+  right: -2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--wood-dark);
+}
+.rail--main { left: 50px; width: 196px; bottom: 90px; height: 11px; }
+
+.deck-cabin {
+  position: absolute;
+  left: 150px;
+  bottom: 90px;
+  width: 56px;
+  height: 16px;
+  border-radius: 3px 3px 0 0;
+  border-top: 3px solid var(--crimson);
+  background: linear-gradient(var(--wood-hi), var(--wood-dark));
+}
+
+.figurehead {
+  position: absolute;
+  left: -4px;
+  bottom: 114px;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  transform: rotate(-35deg);
+}
+
+.lantern {
+  position: absolute;
+  left: 429px;
+  bottom: 178px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffe6a8, #e89a3c);
+  box-shadow: 0 0 16px 5px rgba(255, 190, 90, .5);
+  animation: flicker 2.6s ease-in-out infinite;
+}
+
+.spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: #ffe9b0;
+  box-shadow: 0 0 8px 2px rgba(255, 220, 140, .7);
+  animation: sparkle 2.4s ease-in-out infinite;
+}
+.spark--lantern { left: 444px; bottom: 192px; }
+.spark--prow    { left: -10px; bottom: 134px; animation-delay: -.9s; }
+.spark--mast    { left: 290px; bottom: 318px; animation-delay: -1.6s; }
+
+.mast {
+  position: absolute;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--wood-hi), var(--wood-dark));
+}
+.mast::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -1px;
+  right: -1px;
+  height: 5px;
+  border-radius: 4px 4px 0 0;
+  background: var(--gold);
+}
+.mast--fore   { left: 110px; width: 9px;  height: 180px; bottom: 86px;  }
+.mast--main   { left: 218px; width: 10px; height: 224px; bottom: 86px;  }
+.mast--mizzen { left: 330px; width: 8px;  height: 140px; bottom: 112px; }
+
+.yard, .sail { position: absolute; left: 50%; }
+.yard {
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(var(--wood-hi), var(--wood-dark));
+}
+.sail {
+  background: linear-gradient(100deg, var(--sail), var(--sail-shade) 85%);
+  border-radius: 14% 14% 30% 30% / 12% 12% 100% 100%;
+  box-shadow: inset -10px -8px 16px rgba(0, 0, 0, .14);
+  animation: billow 5.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.sail--striped, .sail--banded, .sail--emblem { overflow: hidden; }
+
+.sail--striped::before, .sail--striped::after,
+.sail--banded::before, .sail--emblem::before, .sail--emblem::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--crimson);
+  border-top: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  opacity: .9;
+  z-index: 3;
+}
+.sail--striped::before { top: 14%;    height: 13%; }
+.sail--striped::after  { bottom: 18%; height: 13%; }
+.sail--banded::before  { top: 38%;    height: 15%; }
+.sail--emblem::before  { top: 4px;    height: 11px; }
+.sail--emblem::after   { bottom: 6px; height: 11px; }
+
+.emblem-burst {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 60px;
+  height: 60px;
+  margin-left: -30px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: repeating-conic-gradient(rgba(207, 154, 62, .85) 0 11.25deg, rgba(207, 154, 62, .18) 11.25deg 22.5deg);
+  animation: spin 40s linear infinite;
+  z-index: 0;
+}
+
+.emblem-skull {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  width: 36px;
+  height: 30px;
+  margin-left: -18px;
+  border-radius: 50% 50% 46% 46%;
+  background:
+    radial-gradient(circle at 32% 48%, var(--sail) 5px, transparent 5.6px),
+    radial-gradient(circle at 68% 48%, var(--sail) 5px, transparent 5.6px),
+    var(--crimson);
+  z-index: 2;
+}
+.emblem-skull::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 8px;
+  width: 20px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--crimson);
+}
+.emblem-bones {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  width: 70px;
+  height: 40px;
+  margin-left: -35px;
+  z-index: 1;
+}
+.emblem-bones::before, .emblem-bones::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 70px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--crimson);
+}
+.emblem-bones::before { transform: rotate(30deg); }
+.emblem-bones::after  { transform: rotate(-30deg); }
+
+.sheen {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -45%;
+  width: 34%;
+  background: linear-gradient(105deg, transparent, rgba(255, 248, 228, .3) 50%, transparent);
+  animation: sheen 6.5s ease-in-out infinite;
+  z-index: 4;
+}
+
+.mast--fore .yard--top { top: 8px;  width: 96px;  margin-left: -48px; }
+.mast--fore .sail--top { top: 14px; width: 86px;  height: 56px; margin-left: -43px; }
+.mast--fore .yard--low { top: 78px; width: 122px; margin-left: -61px; }
+.mast--fore .sail--low { top: 84px; width: 112px; height: 72px; margin-left: -56px; animation-delay: -1.2s; }
+.mast--main .yard--top { top: 26px;  width: 112px; margin-left: -56px; }
+.mast--main .sail--top { top: 32px;  width: 102px; height: 64px; margin-left: -51px; animation-delay: -.6s; }
+.mast--main .yard--low { top: 106px; width: 148px; margin-left: -74px; }
+.mast--main .sail--low { top: 112px; width: 138px; height: 84px; margin-left: -69px; animation-delay: -2s; }
+.mast--mizzen .yard--top { top: 10px; width: 86px; margin-left: -43px; }
+.mast--mizzen .sail--top { top: 16px; width: 78px; height: 54px; margin-left: -39px; animation-delay: -2.8s; }
+
+.bowsprit {
+  position: absolute;
+  left: -82px;
+  bottom: 104px;
+  width: 132px;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--wood-dark), var(--wood-hi));
+  transform: rotate(22deg);
+  transform-origin: right center;
+}
+.jib {
+  position: absolute;
+  left: 6px;
+  bottom: 128px;
+  width: 100px;
+  height: 112px;
+  background: linear-gradient(115deg, var(--sail), var(--sail-shade));
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  animation: billow 5.5s ease-in-out infinite;
+  animation-delay: -3.4s;
+  transform-origin: top right;
+}
+.jib::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--crimson);
+  border-left: 2px solid var(--gold);
+  opacity: .9;
+}
+
+.nest {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 36px;
+  height: 16px;
+  margin-left: -18px;
+  background: linear-gradient(var(--wood-hi), var(--wood-dark));
+  border-radius: 0 0 12px 12px;
+  border-top: 3px solid var(--gold);
+}
+
+.flag {
+  position: absolute;
+  top: -10px;
+  left: 9px;
+  width: 64px;
+  height: 38px;
+  background: linear-gradient(95deg, #1d1712, var(--flag-ink) 60%, #0e0a07);
+  border-radius: 0 6px 6px 0;
+  transform-origin: left center;
+  animation: flag-snap 2.3s ease-in-out infinite;
+}
+.flag::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  background: repeating-linear-gradient(180deg, var(--gold) 0 3px, transparent 3px 6px);
+}
+.skull {
+  position: absolute;
+  top: 8px;
+  left: 23px;
+  width: 17px;
+  height: 14px;
+  border-radius: 50% 50% 46% 46%;
+  background:
+    radial-gradient(circle at 32% 48%, var(--flag-ink) 2.4px, transparent 2.9px),
+    radial-gradient(circle at 68% 48%, var(--flag-ink) 2.4px, transparent 2.9px),
+    var(--bone);
+  z-index: 2;
+}
+.skull::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: 4px;
+  width: 9px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--bone);
+}
+.bones { position: absolute; top: 10px; left: 16px; width: 32px; height: 20px; z-index: 1; }
+.bones::before, .bones::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 32px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bone);
+}
+.bones::before { transform: rotate(32deg); }
+.bones::after  { transform: rotate(-32deg); }
+
+.pennant {
+  position: absolute;
+  top: -4px;
+  left: 7px;
+  width: 42px;
+  height: 11px;
+  background: linear-gradient(180deg, var(--crimson) 50%, #6e2320 50%);
+  clip-path: polygon(0 0, 100% 10%, 80% 50%, 100% 90%, 0 100%);
+  transform-origin: left center;
+  animation: flag-snap 1.9s ease-in-out infinite reverse;
+}
+
+.rope {
+  position: absolute;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(26, 16, 9, .55);
+  transform-origin: left center;
+}
+.rope--0 { left: 2px;    bottom: 116px; width: 187px; transform: rotate(-53.3deg); }
+.rope--1 { left: -72px;  bottom: 156px; width: 216px; transform: rotate(-30.6deg); }
+.rope--2 { left: 114px;  bottom: 266px; width: 118px; transform: rotate(-22deg);   }
+.rope--3 { left: 223px;  bottom: 310px; width: 125px; transform: rotate(27.6deg);  }
+.rope--4 { left: 334px;  bottom: 252px; width: 125px; transform: rotate(36.2deg);  }
+
+@keyframes drift {
+  0%, 100% { transform: translateX(0); }
+  50%      { transform: translateX(16px); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+@keyframes pitch {
+  0%, 100% { transform: rotate(1.2deg); }
+  50%      { transform: rotate(-1.4deg); }
+}
+@keyframes billow {
+  0%, 100% { transform: skewX(0deg) scaleX(1); }
+  50%      { transform: skewX(-1.8deg) scaleX(1.025); }
+}
+@keyframes flag-snap {
+  0%, 100% { transform: skewY(2.5deg) scaleX(1); }
+  50%      { transform: skewY(-3deg)  scaleX(.97); }
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  42%      { opacity: .72; }
+  68%      { opacity: .9; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes sheen {
+  0%, 55%   { transform: translateX(0) skewX(-8deg); }
+  85%, 100% { transform: translateX(480%) skewX(-8deg); }
+}
+@keyframes stripe-sheen {
+  0%, 50%   { transform: translateX(-70px); }
+  80%, 100% { transform: translateX(490px); }
+}
+@keyframes sparkle {
+  0%, 100% { opacity: 0;  transform: rotate(45deg) scale(.4); }
+  50%      { opacity: 1;  transform: rotate(45deg) scale(1); }
+}

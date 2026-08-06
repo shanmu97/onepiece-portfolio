@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 
 const RESUME_URL = '/assets/Shanmukha_Reddy_Resume.pdf'
+const RESUME_DRIVE_URL = 'https://drive.google.com/file/d/1PNaRwydtZLo8Y0_G52voG_js6W78zlnF/view?usp=drive_link'
+const RESUME_PREVIEW_URL = 'https://drive.google.com/file/d/1PNaRwydtZLo8Y0_G52voG_js6W78zlnF/preview'
 
 export default function ResumeModal({ open, onClose }) {
   useEffect(() => {
@@ -34,6 +36,14 @@ export default function ResumeModal({ open, onClose }) {
             Bounty Scroll
           </div>
           <div className="rmodal__actions">
+            <a
+              href={RESUME_DRIVE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn--ink btn--sm"
+            >
+              <i data-lucide="external-link"></i> Google Drive
+            </a>
             <a href={RESUME_URL} download className="btn btn--ink btn--sm">
               <i data-lucide="download"></i> Download
             </a>
@@ -48,16 +58,16 @@ export default function ResumeModal({ open, onClose }) {
           </div>
         </div>
         <div className="rmodal__viewer">
-          <object data={RESUME_URL} type="application/pdf" width="100%" height="100%">
-            <div className="rmodal__fallback">
-              <p>Your browser can&apos;t preview the bounty scroll inline.</p>
-              <a href={RESUME_URL} download className="btn btn--primary">
-                <i data-lucide="download"></i> Download Resume
-              </a>
-            </div>
-          </object>
+          <iframe
+            src={RESUME_PREVIEW_URL}
+            title="Resume Preview"
+            width="100%"
+            height="100%"
+            style={{ border: 'none' }}
+          />
         </div>
       </div>
     </div>
   )
 }
+

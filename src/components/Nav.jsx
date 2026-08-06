@@ -86,6 +86,11 @@ export default function Nav() {
           <i data-lucide="menu"></i>
         </button>
       </div>
+      {/* Voyage progress — thin gold course line driven by --scroll-p
+          (written in usePortfolioInteractions on scroll). */}
+      <div className="nav__progress" aria-hidden="true">
+        <span></span>
+      </div>
     </nav>
   )
 }

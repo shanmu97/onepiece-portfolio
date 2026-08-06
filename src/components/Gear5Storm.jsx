@@ -82,7 +82,7 @@ function randomEdgeAnchor(viewW, viewH) {
   return { sx, sy, tx, ty }
 }
 
-function buildBranches(parentPath, parentLength, isRed) {
+function buildBranches(parentPath, parentLength) {
   // Branches fork off random interior vertices, fly off at a random angle
   // up to ~80°, and are ~25–60% the parent length. They subdivide less
   // aggressively (cheaper) and decay faster than their parent.
@@ -115,7 +115,7 @@ function spawnBolt(viewW, viewH) {
   const { sx, sy, tx, ty } = randomEdgeAnchor(viewW, viewH)
   const length = Math.hypot(tx - sx, ty - sy)
   const path = buildJaggedPath(sx, sy, tx, ty, length * 0.18, SUBDIV_PRIMARY)
-  const branches = buildBranches(path, length, isRed)
+  const branches = buildBranches(path, length)
   return {
     palette,
     path,

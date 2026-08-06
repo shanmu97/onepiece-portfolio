@@ -17,9 +17,13 @@ export function usePortfolioInteractions(deps = []) {
       window.lucide.createIcons()
     }
 
-    // ---- Nav scroll state ----
+    // ---- Nav scroll state + voyage progress (--scroll-p, 0..1) ----
     const nav = document.querySelector('.nav')
+    const docEl = document.documentElement
     const onScroll = () => {
+      const total = docEl.scrollHeight - window.innerHeight
+      const p = total > 0 ? Math.min(1, window.scrollY / total) : 0
+      docEl.style.setProperty('--scroll-p', p.toFixed(4))
       if (!nav) return
       if (window.scrollY > 40) nav.classList.add('scrolled')
       else nav.classList.remove('scrolled')

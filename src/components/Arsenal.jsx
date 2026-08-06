@@ -1,6 +1,10 @@
+import WaveDivider from './Waves'
+
 export default function Arsenal() {
   return (
     <section className="section section--sea" id="arsenal">
+      {/* Grand Line water spilling in from the voyage chart above */}
+      <WaveDivider position="top" fill="#0c3148" />
       <div className="wrap">
         <div className="sect-head reveal">
           <div className="eyebrow">Devil Fruit Arsenal</div>
@@ -52,6 +56,13 @@ export default function Arsenal() {
           </div>
         </div>
       </div>
+      {/* Surf rolling out of the Arsenal toward the Join-Crew waters below —
+          back/mid layers are lighter swell, the front layer matches the top
+          of the Contact section's sea gradient so the seam is invisible. */}
+      <WaveDivider
+        className="arsenal__surf"
+        fills={['#2c6577', '#1a4a58', '#112a31']}
+      />
     </section>
   )
 }

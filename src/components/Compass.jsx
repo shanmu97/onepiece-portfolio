@@ -5,7 +5,9 @@ export default function LogPose() {
   const [progress, setProgress] = useState(0)
   const [nextAngle, setNextAngle] = useState(0)
 
-  const sectionIds = useMemo(() => ['home', 'about', 'voyage', 'arsenal', 'origins', 'contact'], [])
+  // Only sections actually rendered on the page — a stale id here makes the
+  // "next island" needle point at open water.
+  const sectionIds = useMemo(() => ['home', 'about', 'voyage', 'arsenal', 'contact'], [])
 
   useEffect(() => {
     const onScroll = () => {

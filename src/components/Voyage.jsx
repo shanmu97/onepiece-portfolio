@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import WaveDivider from './Waves'
+import PirateShip from './PirateShip'
 
-// Voyage Log as a vertical ocean panel ("sea-scene") with 6 isometric islands
-// connected by a dashed gold route. Click an island → the matching log-entry
-// card pops in, positioned next to that island.
+// Voyage Log as an ocean chart ("sea-scene") with 6 isometric islands
+// connected by a dashed gold route, plus a captain's log book docked beside
+// the chart. Click an island → the ship sails there and the book page-turns
+// to the matching entry.
 //
-// Coordinate system: SVG viewBox 1000×1200 (portrait). Top half (y < 600) is
-// the "HOME WATERS · EDUCATION" zone; bottom half is "THE GRAND LINE · CAREER".
-// Positions are pulled verbatim from the offline portfolio reference.
+// Coordinate system: SVG viewBox 1000×900. Above y=600 is the "HOME WATERS ·
+// EDUCATION" zone; below is "THE GRAND LINE · CAREER".
 
 const CHECKPOINTS = [
   {
@@ -14,7 +16,8 @@ const CHECKPOINTS = [
     type: 'edu',
     label: 'Montessori',
     no: '1',
-    mapX: 560, mapY: 150,
+    mapX: 180, mapY: 130,
+    parkX: 255, parkY: 130,
     cardLeft: '62%', cardTop: '4%', cardWidth: '34%',
     role: 'Schooling — Foundations',
     date: 'Home Port · Origins',
@@ -31,7 +34,8 @@ const CHECKPOINTS = [
     type: 'edu',
     label: 'Narayana',
     no: '2',
-    mapX: 930, mapY: 250,
+    mapX: 800, mapY: 160,
+    parkX: 725, parkY: 160,
     cardLeft: '3%', cardTop: '18%', cardWidth: '34%',
     role: 'Intermediate (MPC) — Higher Secondary',
     date: 'Pre-University · 97.1%',
@@ -48,7 +52,8 @@ const CHECKPOINTS = [
     type: 'edu',
     label: 'VIT-AP',
     no: '3',
-    mapX: 560, mapY: 360,
+    mapX: 480, mapY: 390,
+    parkX: 555, parkY: 390,
     cardLeft: '62%', cardTop: '36%', cardWidth: '34%',
     role: 'B.Tech — Computer Science & Engineering',
     date: '2021 — 2025 · 8.9 / 10',
@@ -65,7 +70,8 @@ const CHECKPOINTS = [
     type: 'job',
     label: 'Lumiq.ai',
     no: '4',
-    mapX: 230, mapY: 440,
+    mapX: 170, mapY: 570,
+    parkX: 245, parkY: 570,
     cardLeft: '3%', cardTop: '52%', cardWidth: '34%',
     role: 'Software Developer Intern',
     date: 'Jan 2025 — Jun 2025',
@@ -83,7 +89,8 @@ const CHECKPOINTS = [
     type: 'job',
     label: 'TCS',
     no: '5',
-    mapX: 70, mapY: 660,
+    mapX: 800, mapY: 730,
+    parkX: 725, parkY: 730,
     cardLeft: '62%', cardTop: '68%', cardWidth: '34%',
     role: 'Systems Engineer',
     date: 'Nov 2024 — Feb 2026',
@@ -101,7 +108,8 @@ const CHECKPOINTS = [
     type: 'job',
     label: 'Joveo',
     no: '6',
-    mapX: 340, mapY: 810,
+    mapX: 270, mapY: 870,
+    parkX: 345, parkY: 870,
     cardLeft: '3%', cardTop: '83%', cardWidth: '34%',
     role: 'Software Engineer',
     date: 'Feb 2026 — Present',
@@ -117,32 +125,33 @@ const CHECKPOINTS = [
   },
 ]
 
-// One cubic Bezier per leg, each with a shallow ~50-unit perpendicular bump
-// for a consistent, gently-undulating sea route. Bump direction alternates
-// (up / down / up / left / up) so the path reads as a rhythmic wave rather
-// than a series of disconnected curves.
+// One cubic Bezier per leg, connecting offshore parking spots in the water
+// beside each island (right of 1, left of 2, right of 3, right of 4, left of 5, right of 6).
 const ROUTE_D =
-  'M560 150 ' +
-  'C 699 125, 823 159, 930 250 ' +     // 1 → 2: shallow UP bump
-  'C 824 344, 700 381, 560 360 ' +     // 2 → 3: shallow DOWN bump
-  'C 436 328, 326 355, 230 440 ' +     // 3 → 4: shallow UP bump
-  'C 126 476, 70 550, 70 660 ' +       // 4 → 5: shallow LEFT bump
-  'C 135 763, 219 813, 340 810'        // 5 → 6: shallow DOWN bump
+  'M 255 130 ' +
+  'C 410 90, 570 90, 725 160 ' +
+  'C 880 230, 695 350, 555 390 ' +
+  'C 415 430, 365 520, 245 570 ' +
+  'C 125 620, 585 670, 725 730 ' +
+  'C 865 790, 585 890, 345 870'
+
+// Slightly enlarged, balanced scale factor for clean island presentation.
+const ISLAND_SCALE = 1.42
 
 // Render one isometric island at the origin (use a wrapping transform to place).
 // Kind="edu" gives a tropical green/yellow look; "job" inverts the badge color.
 function IslandArt({ no, kind }) {
   return (
     <g>
-      {/* Ocean halos around the island */}
-      <ellipse cx="0" cy="-12" rx="64" ry="30" fill="rgba(150,218,216,0.10)" />
-      <ellipse cx="0" cy="-12" rx="53" ry="25" fill="rgba(170,228,226,0.14)" />
+      {/* Ocean halos around the island — slightly increased radius */}
+      <ellipse cx="0" cy="-12" rx="72" ry="33" fill="rgba(150,218,216,0.12)" />
+      <ellipse cx="0" cy="-12" rx="58" ry="27" fill="rgba(170,228,226,0.16)" />
       {/* Sand layer */}
-      <ellipse cx="0" cy="-11" rx="48" ry="23" fill="#caa257" />
-      <ellipse cx="0" cy="-16" rx="48" ry="23" fill="#e7c87f" />
+      <ellipse cx="0" cy="-11" rx="53" ry="25" fill="#caa257" />
+      <ellipse cx="0" cy="-16" rx="53" ry="25" fill="#e7c87f" />
       {/* Grass on top */}
-      <ellipse cx="0" cy="-24" rx="38" ry="17" fill="#4a9a55" />
-      <ellipse cx="0" cy="-27" rx="27" ry="12" fill="#56a861" />
+      <ellipse cx="0" cy="-24" rx="42" ry="19" fill="#4a9a55" />
+      <ellipse cx="0" cy="-27" rx="30" ry="13" fill="#56a861" />
       {/* Big pine */}
       <path d="M-20 -32 L4 -74 L22 -32 Z" fill="#3c6b46" />
       <path d="M4 -74 L22 -32 L4 -32 Z" fill="#5fa15c" />
@@ -170,11 +179,10 @@ function IslandArt({ no, kind }) {
           {no}
         </text>
       </g>
-      {/* Center anchor dot */}
-      <circle cx="0" cy="0" r="4.5" fill="#e7b84e" stroke="#0f3a52" strokeWidth="1.5" />
     </g>
   )
 }
+
 
 // Per-segment sail time. The boat moves continuously along the route; each
 // island-to-island leg takes SAIL_MS, then the active log card swaps the
@@ -186,10 +194,12 @@ const INITIAL_DELAY_MS = 500
 // Page-turn duration must match the CSS keyframe (--log-book-flip-duration).
 const PAGE_TURN_MS = 800
 
-// Book-open duration must match the CSS keyframe `bookCoverOpen`. The cover
-// rotates leftward around the spine; at the end of this, the spread is fully
-// visible and the rapid-flip sequence begins.
-const BOOK_OPEN_MS = 1200
+// Book-open duration: 0.32s wax-seal crack + strap release, then the 1.2s
+// CSS `bookCoverOpen` rotation (which is delayed by the same 0.32s in CSS).
+// Keep in sync with the cover/strap/seal animation timings in portfolio.css.
+// At the end of this, the spread is fully visible and the rapid-flip
+// sequence begins.
+const BOOK_OPEN_MS = 1550
 
 // After the cover opens, a stack of blank pages flips quickly in succession —
 // the user sees the book being riffled through to land on the first entry.
@@ -452,6 +462,12 @@ function LogBook({ activeIdx, pageDir, entries, bookState }) {
               <div className="log-book__cover-title">Captain&apos;s Log</div>
               <div className="log-book__cover-sub">The Grand Voyage</div>
             </div>
+            {/* Leather strap + wax seal keeping the log shut. When the book
+                begins opening, the seal cracks (scale + fade) and the strap
+                slips off toward the free edge, then the cover swings. */}
+            <div className="log-book__cover-strap">
+              <div className="log-book__cover-seal">☠</div>
+            </div>
           </div>
           <div className="log-book__cover-face log-book__cover-face--back" />
         </div>
@@ -480,10 +496,11 @@ export default function Voyage() {
   // Ship position + heading (in viewBox units / degrees). Defaults to the
   // first island so the ship is parked at Montessori before the voyage starts.
   const [shipPos, setShipPos] = useState({
-    x: CHECKPOINTS[0].mapX,
-    y: CHECKPOINTS[0].mapY,
+    x: CHECKPOINTS[0].parkX ?? CHECKPOINTS[0].mapX,
+    y: CHECKPOINTS[0].parkY ?? CHECKPOINTS[0].mapY,
     angle: 0,
   })
+  const [isSailing, setIsSailing] = useState(false)
   const pathRef = useRef(null)
   const sectionRef = useRef(null)
   // path-length fraction (0..1) of each checkpoint; computed once on mount
@@ -532,7 +549,9 @@ export default function Voyage() {
       for (let i = 0; i <= samples; i++) {
         const f = i / samples
         const pt = path.getPointAtLength(totalLen * f)
-        const d = Math.hypot(pt.x - cp.mapX, pt.y - cp.mapY)
+        const targetX = cp.parkX ?? cp.mapX
+        const targetY = cp.parkY ?? cp.mapY
+        const d = Math.hypot(pt.x - targetX, pt.y - targetY)
         if (d < bestDist) {
           bestDist = d
           bestF = f
@@ -572,6 +591,7 @@ export default function Voyage() {
     // completes, sets activeIdx to `targetIdx` and calls `onDone`.
     const sailTo = (targetFraction, targetIdx, durationMs, onDone) => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
+      setIsSailing(true)
       const from = currentFractionRef.current
       const to = targetFraction
       const direction = to >= from ? 1 : -1
@@ -583,6 +603,7 @@ export default function Voyage() {
         if (t >= 1) {
           if (targetIdx != null) setActiveIdx(targetIdx)
           rafRef.current = 0
+          setIsSailing(false) // This triggers the straight-out transition
           onDone?.()
           return
         }
@@ -610,6 +631,7 @@ export default function Voyage() {
       hasSailedRef.current = true
 
       // Park the ship at island 0 and show its card.
+      setIsSailing(false)
       setShipToFraction(fractions[0])
       setActiveIdx(0)
 
@@ -633,11 +655,13 @@ export default function Voyage() {
       )
 
       // Chain legs: sail to island 1, on arrival sail to 2, etc.
+      // We add a brief delay between legs so the ship has time to 
+      // settle into its "straight" parked state at each island.
       const sailLeg = (targetIdx) => {
         if (targetIdx >= fractions.length) return
-        sailTo(fractions[targetIdx], targetIdx, SAIL_MS, () =>
-          sailLeg(targetIdx + 1),
-        )
+        sailTo(fractions[targetIdx], targetIdx, SAIL_MS, () => {
+          setTimeout(() => sailLeg(targetIdx + 1), 1600) // Pause to stay straight
+        })
       }
 
       // Wait for the full opening sequence (cover + rapid flips) before the
@@ -690,14 +714,36 @@ export default function Voyage() {
     }
   }
 
+  // The ship is a SIDE-PROFILE caravel (old-chart convention: a little
+  // galleon icon riding the route). A profile can't simply rotate to the raw
+  // heading — sailing left would render it upside down — so instead:
+  //   - mirror horizontally when the heading points left, and
+  //   - lean into the course with a clamped tilt (±26°) derived from how far
+  //     the heading deviates from straight left/right.
+  // angle convention: SVG y-down, atan2 degrees, 0 = due east.
+  const normAngle = ((shipPos.angle % 360) + 540) % 360 - 180
+  const facingLeft = Math.abs(normAngle) > 90
+  const shipFlip = facingLeft ? 1 : -1
+  const rawTilt = facingLeft
+    ? (normAngle > 0 ? normAngle - 180 : normAngle + 180)
+    : normAngle
+  const shipTilt = isSailing ? Math.max(-26, Math.min(26, rawTilt)) : 0
+
   return (
     <section className="section voyage-section" id="voyage" ref={sectionRef}>
+      {/* Parchment shoreline carried over from the About section above. */}
+      <WaveDivider position="top" fill="#e6d2a2" />
       {/* Full-bleed scenery layers — sit behind the centered .wrap so the
           ocean / sky span the entire component, not just a panel. */}
       <div className="voyage-section__sky" aria-hidden="true"></div>
       <div className="voyage-section__vignette" aria-hidden="true"></div>
 
       <div className="wrap">
+        {/* Two-zone composition (desktop): a left rail holding the section
+            header and the captain's log book, and the chart filling the
+            right column. Each element owns its zone — the route never runs
+            under the copy and the book never covers the islands. Below
+            1200px everything stacks: head → chart → book. */}
         <div className="sea-scene reveal">
           <div className="sea-scene__head">
             <div className="eyebrow">The Grand Voyage</div>
@@ -708,6 +754,7 @@ export default function Voyage() {
             </p>
           </div>
 
+          <div className="sea-scene__chart">
           <svg
             className="sea-map"
             viewBox="0 0 1000 900"
@@ -725,27 +772,131 @@ export default function Voyage() {
               THE GRAND LINE · CAREER ⚓
             </text>
 
+            {/* Drifting clouds — outer g positions, inner g animates so the
+                CSS transform doesn't stomp the placement attribute. */}
+            <g className="sea-clouds" aria-hidden="true" opacity="0.85">
+              <g transform="translate(700 78)">
+                <g className="sea-cloud sea-cloud--a">
+                  <ellipse cx="0" cy="0" rx="30" ry="11" fill="rgba(222,240,244,0.12)" />
+                  <ellipse cx="22" cy="-7" rx="19" ry="9" fill="rgba(222,240,244,0.12)" />
+                  <ellipse cx="-20" cy="-5" rx="15" ry="8" fill="rgba(222,240,244,0.12)" />
+                </g>
+              </g>
+              <g transform="translate(470 140) scale(0.7)">
+                <g className="sea-cloud sea-cloud--b">
+                  <ellipse cx="0" cy="0" rx="30" ry="11" fill="rgba(222,240,244,0.10)" />
+                  <ellipse cx="22" cy="-7" rx="19" ry="9" fill="rgba(222,240,244,0.10)" />
+                  <ellipse cx="-20" cy="-5" rx="15" ry="8" fill="rgba(222,240,244,0.10)" />
+                </g>
+              </g>
+              <g transform="translate(180 540) scale(0.85)">
+                <g className="sea-cloud sea-cloud--c">
+                  <ellipse cx="0" cy="0" rx="30" ry="11" fill="rgba(222,240,244,0.09)" />
+                  <ellipse cx="22" cy="-7" rx="19" ry="9" fill="rgba(222,240,244,0.09)" />
+                  <ellipse cx="-20" cy="-5" rx="15" ry="8" fill="rgba(222,240,244,0.09)" />
+                </g>
+              </g>
+            </g>
+
+            {/* Seagulls */}
+            <g className="sea-gulls" aria-hidden="true">
+              <g transform="translate(640 190)">
+                <path className="sea-gull sea-gull--a" d="M0 0 q6 -7 12 0 q6 -7 12 0" fill="none" stroke="rgba(238,248,250,0.55)" strokeWidth="2.4" strokeLinecap="round" />
+              </g>
+              <g transform="translate(800 130) scale(0.7)">
+                <path className="sea-gull sea-gull--b" d="M0 0 q6 -7 12 0 q6 -7 12 0" fill="none" stroke="rgba(238,248,250,0.45)" strokeWidth="2.4" strokeLinecap="round" />
+              </g>
+              <g transform="translate(420 480) scale(0.8)">
+                <path className="sea-gull sea-gull--c" d="M0 0 q6 -7 12 0 q6 -7 12 0" fill="none" stroke="rgba(238,248,250,0.35)" strokeWidth="2.4" strokeLinecap="round" />
+              </g>
+            </g>
+
+            {/* Sea King — humped silhouette patrolling the Grand Line deeps.
+                Positioned in open water bottom-left, clear of the islands
+                and the route. */}
+            <g transform="translate(540 760)" aria-hidden="true">
+              <g className="sea-king">
+                <path
+                  d="M-86 0 Q-66 -32 -46 0 Z"
+                  fill="rgba(6,22,32,0.38)"
+                />
+                <path
+                  d="M-34 0 Q-8 -48 18 0 Z"
+                  fill="rgba(6,22,32,0.42)"
+                />
+                <path
+                  d="M30 0 Q48 -28 66 0 Z"
+                  fill="rgba(6,22,32,0.38)"
+                />
+                {/* neck + head */}
+                <path
+                  d="M66 0 Q74 -36 90 -38 Q104 -39 104 -28 Q104 -18 92 -19 Q98 -10 96 0 Z"
+                  fill="rgba(6,22,32,0.42)"
+                />
+                <circle cx="97" cy="-30" r="1.8" fill="rgba(231,184,78,0.55)" />
+                {/* waterline ripples */}
+                <path d="M-96 4 H110" stroke="rgba(180,225,228,0.12)" strokeWidth="2" strokeLinecap="round" strokeDasharray="10 14" />
+              </g>
+            </g>
+
+            {/* Compass rose — bottom-left corner of the chart */}
+            <g className="map-rose" transform="translate(85 825)" aria-hidden="true" opacity="0.55">
+              <circle r="30" fill="none" stroke="rgba(231,184,78,0.5)" strokeWidth="1.4" />
+              <circle r="23" fill="none" stroke="rgba(231,184,78,0.3)" strokeWidth="1" strokeDasharray="2 5" />
+              <g className="map-rose__needle">
+                <path d="M0 -27 L4 0 L0 -4 L-4 0 Z" fill="var(--red-bright)" />
+                <path d="M0 27 L4 0 L0 4 L-4 0 Z" fill="rgba(243,231,197,0.85)" />
+                <path d="M-27 0 L0 -4 L4 0 L0 4 Z" fill="rgba(231,184,78,0.55)" transform="rotate(0)" />
+                <path d="M27 0 L0 4 L-4 0 L0 -4 Z" fill="rgba(231,184,78,0.55)" />
+              </g>
+              <circle r="2.6" fill="#e7b84e" stroke="#0f3a52" strokeWidth="1" />
+              <text y="-36" textAnchor="middle" fill="rgba(231,184,78,0.75)" fontSize="11" fontFamily="var(--font-poster)" fontWeight="700">N</text>
+            </g>
+
             {/* Sea ripples */}
             <g className="sea-ripples">
               <path className="sea-ripple" style={{ animationDelay: '0s' }} d="M620 130 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
               <path className="sea-ripple" style={{ animationDelay: '-0.7s' }} d="M260 360 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
               <path className="sea-ripple" style={{ animationDelay: '-1.4s' }} d="M700 520 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
               <path className="sea-ripple" style={{ animationDelay: '-2.1s' }} d="M300 720 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
-              <path className="sea-ripple" style={{ animationDelay: '-2.8s' }} d="M700 900 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
-              <path className="sea-ripple" style={{ animationDelay: '-1s' }} d="M300 1080 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
+              <path className="sea-ripple" style={{ animationDelay: '-2.8s' }} d="M780 740 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
+              <path className="sea-ripple" style={{ animationDelay: '-1s' }} d="M560 830 q 9 -6 18 0 q 9 6 18 0" fill="none" stroke="rgba(180,225,228,0.14)" strokeWidth="2" strokeLinecap="round" />
             </g>
 
-            {/* The voyage route */}
+            {/* The voyage route — three layered strokes on one path:
+                  1. wide static gold glow (the "ink bleed" under the line)
+                  2. crisp hand-drawn dashes flowing in the travel direction
+                  3. fine pearl dots drifting slower, like a surface current
+                The ref lives on the dashed stroke; it's the path the ship
+                measurement code samples. */}
+            <path
+              d={ROUTE_D}
+              fill="none"
+              stroke="rgba(231, 184, 78, 0.25)"
+              strokeWidth="14"
+              strokeLinecap="round"
+              className="sea-route-glow"
+            />
             <path
               ref={pathRef}
               d={ROUTE_D}
               fill="none"
-              stroke="#e7b84e"
-              strokeWidth="3.6"
+              stroke="#ffd866"
+              strokeWidth="4"
               strokeLinecap="round"
-              strokeDasharray="3 12"
-              opacity="0.92"
+              strokeDasharray="14 10"
+              opacity="0.98"
               className="sea-route"
+            />
+            <path
+              d={ROUTE_D}
+              fill="none"
+              stroke="#fff4d4"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray="0.1 23.9"
+              opacity="0.85"
+              className="sea-route sea-route--pearls"
             />
 
             {/* Directional chevrons computed from the route */}
@@ -771,8 +922,12 @@ export default function Voyage() {
                 onClick={() => onIslandActivate(i)}
                 onKeyDown={(e) => onIslandKey(e, i)}
               >
-                {/* Native size (scale 1) — matches the offline reference. */}
-                <g transform={`translate(${cp.mapX} ${cp.mapY})`}>
+                {/* Scaled uniformly so the whole island cluster (halos,
+                    badge, X, focus ring, hit area) grows around its route
+                    anchor point. */}
+                <g
+                  transform={`translate(${cp.mapX} ${cp.mapY}) scale(${ISLAND_SCALE})`}
+                >
                   <circle
                     className="isle-ring"
                     cx="0" cy="0" r="17"
@@ -788,55 +943,41 @@ export default function Voyage() {
               </g>
             ))}
 
-            {/* Top-down ship — auto-sails the route once when the section appears */}
+            {/* Chart ship — a side-profile caravel (Going-Merry-ish: round
+                hull, ram figurehead, billowed square sail, jib, pennant).
+                JS drives translate; flip + clamped tilt keep the profile
+                upright whichever way the course bends. */}
             <g
-              className="ship"
-              transform={`translate(${shipPos.x} ${shipPos.y}) rotate(${shipPos.angle})`}
+              className={`ship ${!isSailing ? 'ship--parked' : ''}`}
+              transform={`translate(${shipPos.x} ${shipPos.y}) rotate(${shipTilt}) scale(${shipFlip} 1)`}
               aria-hidden="true"
             >
-              {/* Hull (stern → bow) */}
-              <path
-                d="M -24 -7 L -18 -9 L 16 -8 L 26 0 L 16 8 L -18 9 L -24 7 Z"
-                fill="#5a3e1c"
-                stroke="#2a1808"
-                strokeWidth="1"
-              />
-              {/* Deck inset */}
-              <path
-                d="M -16 -5 L 14 -4 L 22 0 L 14 4 L -16 5 Z"
-                fill="#a47038"
-              />
-              {/* Sails seen from above */}
-              <ellipse
-                cx="-2" cy="0" rx="13" ry="5"
-                fill="#fbf4de"
-                stroke="#c8a76b"
-                strokeWidth="0.6"
-                opacity="0.92"
-              />
-              {/* Mast dot */}
-              <circle cx="-2" cy="0" r="1.6" fill="#3a2710" />
-              {/* Pennant on the bow */}
-              <path d="M 16 -8 L 22 -14 L 18 -8 Z" fill="var(--red-bright)" />
+              <foreignObject x="-65" y="-74" width="130" height="93">
+                <div style={{ transform: 'scale(0.28)', transformOrigin: 'top left', position: 'relative', width: '460px', height: '330px' }}>
+                  <PirateShip />
+                </div>
+              </foreignObject>
             </g>
           </svg>
 
-          {/* Captain's log book — fixed bottom-right of the sea-scene.
-              Renders a real-feel page-turn: the static spread underneath
-              always shows the latest active checkpoint; a transient
-              "flipping page" overlay holds the previous half-page content
-              and rotates around the spine to reveal what's underneath. */}
+          <div className="sea-scene__hint" aria-hidden="true">
+            <span>⚓</span>
+            <span>Click an island to read its log</span>
+          </div>
+          </div>
+
+          {/* Captain's log book — docked in the rail beside the chart (its
+              own zone; it never overlaps the map). Renders a real-feel
+              page-turn: the static spread underneath always shows the
+              latest active checkpoint; a transient "flipping page" overlay
+              holds the previous half-page content and rotates around the
+              spine to reveal what's underneath. */}
           <LogBook
             activeIdx={activeIdx}
             pageDir={pageDir}
             entries={CHECKPOINTS}
             bookState={bookState}
           />
-
-          <div className="sea-scene__hint" aria-hidden="true">
-            <span>⚓</span>
-            <span>Click an island to read its log</span>
-          </div>
         </div>
       </div>
     </section>
